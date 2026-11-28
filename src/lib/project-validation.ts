@@ -12,7 +12,7 @@
 // Project.completedYear column still exists so older data isn't lost.
 
 import { z } from 'zod';
-import { isValidTradeType, isOtherSpeciality, normalizeTradeTypes, MAX_OTHER_PER_CONTRACTOR } from '@/lib/trade-types';
+import { ALL_SPECIALITIES, isValidTradeType, isOtherSpeciality, normalizeTradeTypes, MAX_OTHER_PER_CONTRACTOR } from '@/lib/trade-types';
 
 export function positiveWhole(field: string) {
   return z
@@ -84,7 +84,10 @@ export function teamSizeRangeError(
 // MAX_OTHER_PER_CONTRACTOR typed-in ("Other") specialities.
 // ---------------------------------------------------------------------------
 
-export const MAX_SPECIALITIES = 80;
+// No real limit (owner, 28 Nov 2026; was 80): a contractor can pick every
+// speciality in the list plus their own typed-in ones. The cap only stops an
+// oversized request, since every value must be in the list anyway.
+export const MAX_SPECIALITIES = ALL_SPECIALITIES.length + MAX_OTHER_PER_CONTRACTOR;
 
 export function tradeTypesField() {
   return z
