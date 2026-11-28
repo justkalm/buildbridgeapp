@@ -21,6 +21,7 @@ import VerifiedBadge from '@/components/VerifiedBadge';
 import { formatLocation } from '@/lib/location';
 import { breadcrumbLd } from '@/lib/structured-data';
 import { contractorsInTrade, tradeCounts } from '@/lib/trade-pages';
+import { tradeGuide } from '@/lib/trade-guides';
 import { specialityLabel, tradeFromSlug, tradeOf, tradeSlug } from '@/lib/trade-types';
 import { NEVER_INDEX } from '@/lib/site';
 
@@ -29,12 +30,23 @@ export async function generateMetadata({ params }: PageProps<'/trades/[trade]'>)
   const def = tradeFromSlug(slug);
   if (!def) return { title: 'Trade not found' };
   const count = (await contractorsInTrade(def.trade)).length;
-  const description = `Verified ${def.trade} contractors in Mumbai: ${def.specialities.slice(0, 4).join(', ').toLowerCase()} and more. See their completed projects and request a quote directly on (kalm).`;
+  // The written summary (under 160 characters, src/lib/trade-guides.ts),
+  // with the old generated one as a fallback for a trade without a guide.
+  const description =
+    tradeGuide(slug)?.description ??
+    `Verified ${def.trade} contractors in Mumbai. See their completed projects and request a quote directly on (kalm).`;
   return {
     title: `${def.trade} Contractors in Mumbai`,
     description,
     alternates: { canonical: `/trades/${slug}` },
-    openGraph: { title: `${def.trade} Contractors in Mumbai | (kalm)`, description, url: `/trades/${slug}` },
+    // Setting openGraph here replaces the site-wide one, image included, so
+    // the default (kalm) card (src/app/opengraph-image.tsx) is named again.
+    openGraph: {
+      title: `${def.trade} Contractors in Mumbai | (kalm)`,
+      description,
+      url: `/trades/${slug}`,
+      images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: '(kalm) | Kaam. Connected.' }],
+    },
     ...(count === 0 ? { robots: NEVER_INDEX } : {}),
   };
 }
@@ -45,6 +57,7 @@ export default async function TradePage({ params }: PageProps<'/trades/[trade]'>
   if (!def) notFound();
 
   const contractors = await contractorsInTrade(def.trade);
+  const guide = tradeGuide(slug);
   const others = (await tradeCounts()).filter((t) => t.trade !== def.trade && t.count > 0);
   const lower = def.trade.toLowerCase();
 
@@ -145,6 +158,46 @@ export default async function TradePage({ params }: PageProps<'/trades/[trade]'>
             )}
           </div>
         </section>
+
+        {guide && (
+          <section className="py-14 border-t border-line">
+            <div className="max-w-[1180px] mx-auto px-5 sm:px-8">
+              <div className="max-w-[760px]">
+                <h2 className="font-logo text-2xl text-ink mb-4">Hiring {lower} contractors in Mumbai</h2>
+                <p className="text-[15.5px] leading-relaxed text-stone mb-10">{guide.intro}</p>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-10 mb-12">
+                <div>
+                  <h3 className="font-display text-lg text-ink mb-3">What to look for</h3>
+                  <ul className="text-[15px] leading-relaxed text-stone list-disc list-outside pl-5 space-y-2">
+                    {guide.choose.map((t) => (
+                      <li key={t}>{t}</li>
+                    ))}
+                  </ul>
+                </div>
+                <div>
+                  <h3 className="font-display text-lg text-ink mb-3">Questions to ask before you hire</h3>
+                  <ul className="text-[15px] leading-relaxed text-stone list-disc list-outside pl-5 space-y-2">
+                    {guide.ask.map((t) => (
+                      <li key={t}>{t}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+              <div className="max-w-[760px]">
+                <h3 className="font-display text-lg text-ink mb-4">Common questions</h3>
+                <dl className="space-y-5">
+                  {guide.faqs.map((f) => (
+                    <div key={f.q}>
+                      <dt className="text-[15.5px] text-ink mb-1">{f.q}</dt>
+                      <dd className="text-[15px] leading-relaxed text-stone">{f.a}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            </div>
+          </section>
+        )}
 
         <section className="py-14 bg-paper-dim border-t border-line">
           <div className="max-w-[1180px] mx-auto px-5 sm:px-8">

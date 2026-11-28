@@ -9,13 +9,15 @@
 //   - Ratings (aggregateRating): reviews are entered by our admin, and
 //     Google's rules don't allow review markup a business controls itself.
 
-import { GOOGLE_BUSINESS_URL, SITE_DESCRIPTION, SITE_NAME, SITE_URL, VERIFICATION_EMAIL } from '@/lib/site';
+import { GOOGLE_BUSINESS_URL, INSTAGRAM_URL, LINKEDIN_URL, SITE_DESCRIPTION, SITE_NAME, SITE_URL, VERIFICATION_EMAIL } from '@/lib/site';
 import { tradesOf } from '@/lib/trade-types';
 
 const ORG_ID = `${SITE_URL}/#organization`;
+const SAME_AS = [GOOGLE_BUSINESS_URL, INSTAGRAM_URL, LINKEDIN_URL].filter(Boolean);
 
-// The company behind the site. sameAs links the Google Business Profile once
-// GOOGLE_BUSINESS_URL is filled in (src/lib/site.ts).
+// The company behind the site. sameAs lists the company's own profiles
+// (Google Business Profile, Instagram, LinkedIn) once their links are filled
+// in (src/lib/site.ts).
 export function organizationLd() {
   return {
     '@context': 'https://schema.org',
@@ -35,7 +37,7 @@ export function organizationLd() {
       addressRegion: 'Maharashtra',
       addressCountry: 'IN',
     },
-    ...(GOOGLE_BUSINESS_URL ? { sameAs: [GOOGLE_BUSINESS_URL] } : {}),
+    ...(SAME_AS.length > 0 ? { sameAs: SAME_AS } : {}),
   };
 }
 

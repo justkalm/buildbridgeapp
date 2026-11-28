@@ -15,6 +15,7 @@ import type { Metadata } from 'next';
 import { cache } from 'react';
 import { prisma } from '@/lib/prisma';
 import { tradesOf } from '@/lib/trade-types';
+import { formatLocation } from '@/lib/location';
 
 const getContractor = cache((slug: string) =>
   prisma.contractor.findFirst({
@@ -29,7 +30,13 @@ export async function generateMetadata({ params }: LayoutProps<'/contractors/[sl
   if (!c) return { title: 'Contractor' };
 
   const trades = tradesOf(c.tradeTypes);
-  const place = [c.area, c.city].filter(Boolean).join(', ');
+  const name = c.name.replace(/\s+/g, ' ').trim();
+  const place = c.area.trim() || c.city.trim() ? formatLocation(c.area, c.city) : '';
+  // What people search for: "<trade> contractor in <area>". E.g.
+  // "Kismat Plumbing Works – Plumbing & Sanitation Contractor in CSMT Mumbai".
+  const title = trades.length
+    ? `${name} – ${trades[0]} Contractor${place ? ` in ${place}` : ''}`
+    : name;
   // e.g. "Fire & Life Safety contractor in Mazagaon, Mumbai · 20+ years.
   // Verified on (kalm): see completed projects, request a quote."
   const lead = [
@@ -41,15 +48,15 @@ export async function generateMetadata({ params }: LayoutProps<'/contractors/[sl
   const years = c.yearsInBusiness ? ` · ${c.yearsInBusiness}+ years` : '';
   const description = `${lead}${years}. Verified on (kalm): see their completed projects and request a quote.`;
   const image = c.logoUrl
-    ? { url: c.logoUrl, alt: `${c.name} logo` }
+    ? { url: c.logoUrl, alt: `${name} logo` }
     : { url: '/icon-512.png', width: 512, height: 512, alt: '(kalm)' };
 
   return {
-    title: c.name,
+    title,
     description,
     alternates: { canonical: `/contractors/${slug}` },
-    openGraph: { type: 'profile', title: `${c.name} | (kalm)`, description, images: [image], url: `/contractors/${slug}` },
-    twitter: { card: 'summary', title: `${c.name} | (kalm)`, description, images: [image.url] },
+    openGraph: { type: 'profile', title: `${title} | (kalm)`, description, images: [image], url: `/contractors/${slug}` },
+    twitter: { card: 'summary', title: `${title} | (kalm)`, description, images: [image.url] },
   };
 }
 
