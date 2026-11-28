@@ -293,7 +293,7 @@ export default function NewContractorPage() {
           </Link>
         </div>
         <p className="text-stone text-sm mb-8">
-          Only set status to Verified once the documents, GSTIN and a direct conversation are done. A licence number is optional.
+          Only set status to Verified once the GSTIN is checked and you have spoken with them directly. A licence number is optional.
         </p>
 
         {fromApplication && (
@@ -356,7 +356,7 @@ export default function NewContractorPage() {
                 className={inputCls}
               >
                 <option value="PENDING">Pending: not yet checked</option>
-                <option value="VERIFIED">Verified: documents, GSTIN and contact checked</option>
+                <option value="VERIFIED">Verified: GSTIN and contact checked</option>
               </select>
             </Field>
           </div>

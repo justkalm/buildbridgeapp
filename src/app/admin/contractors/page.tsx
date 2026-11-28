@@ -91,12 +91,13 @@ const FILTER_LABELS: Record<DeskFilter, string> = {
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function checksDone(c: ContractorRow): number {
-  return [c.checkDocumentsAt, c.checkGstinAt, c.checkContactAt].filter(Boolean).length;
+  return [c.checkGstinAt, c.checkContactAt].filter(Boolean).length;
 }
 
-// All three checks ticked but still Pending: just needs the status flipped.
+// Both checks (GSTIN, Spoke to them) ticked but still Pending: just needs the status flipped.
+// Documents is no longer a check (owner, 28 Nov 2026); checkDocumentsAt is kept but unused.
 function isReady(c: ContractorRow): boolean {
-  return c.verificationStatus === 'PENDING' && checksDone(c) === 3;
+  return c.verificationStatus === 'PENDING' && checksDone(c) === 2;
 }
 
 // When this contractor started waiting on admin: signup for a Pending
@@ -492,7 +493,7 @@ export default function AdminContractorsPage() {
     }
   }
 
-  // KALM-211: tick or untick one of the three checks. Informational only; it
+  // KALM-211: tick or untick one of the two checks. Informational only; it
   // never changes the Verified status.
   async function handleCheckToggle(
     contractor: ContractorRow,
@@ -674,8 +675,8 @@ export default function AdminContractorsPage() {
                     missingLocation &&
                       'no location on file, so they need to add their city and area in their profile',
                     c.verificationStatus !== 'VERIFIED' &&
-                      !(c.checkDocumentsAt && c.checkGstinAt && c.checkContactAt) &&
-                      'tick all three checks (Documents, GSTIN, Spoke to them)',
+                      !(c.checkGstinAt && c.checkContactAt) &&
+                      'tick both checks (GSTIN, Spoke to them)',
                   ].filter(Boolean);
                   const verifyBlockedTitle =
                     verifyBlockers.length > 0
@@ -773,7 +774,6 @@ export default function AdminContractorsPage() {
                         <div className="mt-1.5 flex flex-col gap-0.5 text-[11px] text-stone">
                           {(
                             [
-                              ['documents', 'checkDocumentsAt', 'Documents'],
                               ['gstin', 'checkGstinAt', 'GSTIN'],
                               ['contact', 'checkContactAt', 'Spoke to them'],
                             ] as const

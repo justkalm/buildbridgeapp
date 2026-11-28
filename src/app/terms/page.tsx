@@ -38,8 +38,7 @@ export default function TermsPage() {
             <p className="text-stone">
               You&apos;re responsible for the accuracy of information you provide, and for keeping
               your account credentials secure. Contractor listings marked &quot;Verified&quot; have had
-              their documents and GSTIN checked by (kalm). Where a contractor holds a license, its
-              number is checked against the relevant state authority too. This does not
+              their GSTIN checked by (kalm), and (kalm) has spoken with them directly. This does not
               constitute a guarantee of workmanship, timeliness, or business conduct.
             </p>
           </section>

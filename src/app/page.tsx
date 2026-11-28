@@ -112,21 +112,20 @@ export default async function Home() {
           </h2>
           <div className="max-w-[560px]">
             <p className="text-[15.5px] leading-relaxed text-stone mb-4 text-left sm:text-justify">
-              Before a contractor is marked Verified, our team does three things, not just take
+              Before a contractor is marked Verified, our team does two things, not just take
               their word for it:
             </p>
             <ul className="text-[15.5px] leading-relaxed text-stone text-left mb-4 list-disc list-outside pl-5 space-y-1.5">
-              <li>Review copies of their GST and registration documents, and their license where they hold one</li>
               <li>Check their GSTIN against the GST portal</li>
               <li>Speak with them directly, by phone or in person</li>
             </ul>
             <p className="text-[15.5px] leading-relaxed text-stone mb-10 text-left sm:text-justify">
-              If we haven&apos;t completed all three yet, a contractor stays marked Pending. We&apos;d
+              If we haven&apos;t done both yet, a contractor stays marked Pending. We&apos;d
               rather show fewer Verified profiles than let the badge stop meaning what it says.
             </p>
           </div>
           <span className="inline-flex items-center gap-2 text-sm text-ink border border-line rounded-full px-5 py-2.5">
-            ( verified: documents & GSTIN checked, contractor contacted directly )
+            ( verified: GSTIN checked, contractor contacted directly )
           </span>
         </div>
       </section>

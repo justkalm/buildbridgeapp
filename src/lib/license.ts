@@ -8,7 +8,7 @@
 // A PENDING-* value now simply means "no licence number on file". Most
 // contractors do not hold a licence, so a licence is an EXTRA check, not a
 // condition of being Verified (owner decision, 14 Oct 2026). Verified still
-// needs the three checks (documents, GSTIN, spoke to them). The placeholder
+// needs the two checks (GSTIN, spoke to them). The placeholder
 // is never shown to the public: the profile hides the licence row, and the
 // admin sees "No licence on file". Keep the prefix and predicate here as the
 // single source of truth other code should import.

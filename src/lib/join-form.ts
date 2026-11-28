@@ -17,11 +17,11 @@ import { normalizeLocation } from '@/lib/location';
 import { isOwnBlobImageUrl } from '@/lib/validate-image-url';
 import { MAX_DB_INT } from '@/lib/project-fields';
 
-// Owner's rule (16 Oct 2026): every contractor lists 3 to 5 projects, each
+// Owner's rule (28 Nov 2026, was 3 to 5 from 16 Oct): every contractor lists 1 to 5 projects, each
 // with photos. 1 photo minimum (17 Oct: was 2; photos were the main reason
 // people would give up on the form), 6 at most. More photos are nudged
 // later by the dashboard checklist (src/components/OnboardingPanel.tsx).
-export const JOIN_MIN_PROJECTS = 3;
+export const JOIN_MIN_PROJECTS = 1;
 export const JOIN_MAX_PROJECTS = 5;
 export const JOIN_MIN_PHOTOS_PER_PROJECT = 1;
 export const JOIN_MAX_PHOTOS_PER_PROJECT = 6;

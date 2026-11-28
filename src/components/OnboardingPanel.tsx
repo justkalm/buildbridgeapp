@@ -13,7 +13,6 @@
 // today) and data-sharing consent (optional, so we never nudge it).
 
 import Link from 'next/link';
-import { VERIFICATION_EMAIL, VERIFICATION_WHATSAPP } from '@/lib/site';
 import { WELL_PHOTOGRAPHED_MIN } from '@/lib/project-fields';
 
 export type OnboardingData = {
@@ -76,7 +75,6 @@ export default function OnboardingPanel({ data }: { data: OnboardingData }) {
       : []),
   ];
   const checks = [
-    { label: 'We review copies of your licence, GST and registration documents', done: !!data.checkDocumentsAt },
     { label: 'We check your GSTIN on the GST portal', done: !!data.checkGstinAt },
     { label: 'We speak with you directly, by phone or in person', done: !!data.checkContactAt },
   ];
@@ -103,7 +101,7 @@ export default function OnboardingPanel({ data }: { data: OnboardingData }) {
             <>
               <p className="text-stone mb-1.5">
                 Developers can only find contractors who are Verified. Before we mark you Verified, our team does
-                three checks ({checksDone} of 3 done):
+                two checks ({checksDone} of 2 done):
               </p>
               <ul className="text-stone space-y-0.5 mb-1.5">
                 {checks.map((c) => (
@@ -123,34 +121,6 @@ export default function OnboardingPanel({ data }: { data: OnboardingData }) {
                   </li>
                 ))}
               </ul>
-              {(VERIFICATION_WHATSAPP || VERIFICATION_EMAIL) && (
-                <p className="mb-1.5">
-                  Send clear photos of these documents to us
-                  {VERIFICATION_WHATSAPP && (
-                    <>
-                      {' '}on{' '}
-                      <a
-                        href={`https://wa.me/${VERIFICATION_WHATSAPP}`}
-                        className="underline underline-offset-2"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        WhatsApp
-                      </a>
-                    </>
-                  )}
-                  {VERIFICATION_WHATSAPP && VERIFICATION_EMAIL && ' or'}
-                  {VERIFICATION_EMAIL && (
-                    <>
-                      {' '}by email to{' '}
-                      <a href={`mailto:${VERIFICATION_EMAIL}`} className="underline underline-offset-2">
-                        {VERIFICATION_EMAIL}
-                      </a>
-                    </>
-                  )}
-                  .
-                </p>
-              )}
               <p className="text-stone">
                 There is nothing to tick here to go live. Keep your phone reachable and your profile below complete, and
                 we will be in touch.
