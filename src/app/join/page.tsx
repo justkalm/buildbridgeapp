@@ -5,7 +5,7 @@
 // on their phone, and admin turns it into a listing by hand from
 // /admin/applications. The fields are the ones the owner listed: business
 // name, phone, email, bio, logo, trades, GST, licence (optional), an
-// insurance yes/no, and 3 to 5 projects, each with its name, the developer
+// insurance yes/no, and 1 to 5 projects, each with its name, the developer
 // it was for and 1 to 6 photos (owner's rules, 16 and 17 Oct 2026). Area is asked as well,
 // because a listing can't go live or be verified without one.
 //
@@ -146,7 +146,7 @@ export default function JoinPage() {
       return;
     }
 
-    // Every project box shown must be complete: there are only ever 3 to 5,
+    // Every project box shown must be complete: there are only ever 1 to 5,
     // and all of them are required.
     const unnamedIndex = projects.findIndex((p) => !p.name.trim());
     if (unnamedIndex !== -1) {
@@ -316,7 +316,7 @@ export default function JoinPage() {
             <fieldset className="flex flex-col gap-4 pt-6 border-t border-line">
               <legend className="font-display text-base mb-1">Your projects</legend>
               <p className="text-xs text-stone -mt-2">
-                List {JOIN_MIN_PROJECTS} to {JOIN_MAX_PROJECTS} projects you have done. Each one needs at
+                Add at least {JOIN_MIN_PROJECTS} project you have done, and up to {JOIN_MAX_PROJECTS}. Each one needs at
                 least one photo of the finished work (you can add up to {JOIN_MAX_PHOTOS_PER_PROJECT}). Add
                 the developer you did it for, unless they asked not to be named. You can add more photos
                 later from your dashboard.

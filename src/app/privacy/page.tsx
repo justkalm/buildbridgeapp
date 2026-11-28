@@ -39,8 +39,7 @@ export default function PrivacyPage() {
             <h2 className="font-display text-xl mb-2">2. How we use it</h2>
             <p className="text-stone">
               To operate the marketplace: matching developers with contractors, sending
-              notifications about quote requests and project alerts, and verifying contractor
-              licenses.
+              notifications about quote requests and project alerts, and verifying contractors.
             </p>
           </section>
 

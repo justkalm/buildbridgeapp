@@ -282,8 +282,9 @@ export async function PATCH(
     );
   }
 
-  // Three-checks rule (KALM-221): a contractor can only BECOME Verified once
-  // Documents, GSTIN and Spoke to them are all ticked. Looks at the ticks as
+  // Checks rule (KALM-221): a contractor can only BECOME Verified once
+  // GSTIN and Spoke to them are both ticked. (Documents was dropped as a
+  // check on 28 Nov 2026: licences and document photos are no longer reviewed.) Looks at the ticks as
   // they will be after this request (so ticking and verifying in one go
   // works). Profiles that are already Verified are not re-tested here: they
   // keep their badge, and the rule applies the next time they move into
@@ -296,13 +297,12 @@ export async function PATCH(
     const tick = (key: 'documents' | 'gstin' | 'contact', current: Date | null) =>
       hasChecks && typeof body.checks[key] === 'boolean' ? body.checks[key] : !!current;
     const missing = [
-      !tick('documents', existing.checkDocumentsAt) && 'Documents',
       !tick('gstin', existing.checkGstinAt) && 'GSTIN',
       !tick('contact', existing.checkContactAt) && 'Spoke to them',
     ].filter(Boolean);
     if (missing.length > 0) {
       return NextResponse.json(
-        { error: `Tick all three checks before marking Verified. Still missing: ${missing.join(', ')}.` },
+        { error: `Tick both checks before marking Verified. Still missing: ${missing.join(', ')}.` },
         { status: 400 }
       );
     }
