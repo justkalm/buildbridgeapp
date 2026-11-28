@@ -57,8 +57,7 @@ export const VERIFICATION_EMAIL = 'connect@justkalm.in';
 export const GOOGLE_BUSINESS_URL = '';
 export const GOOGLE_REVIEW_URL = '';
 
-// (kalm)'s own Instagram and LinkedIn pages (28 Nov 2026). Empty until the
-// owner sends the links; once set they are listed as the company's profiles
-// for Google (sameAs in src/lib/structured-data.ts).
-export const INSTAGRAM_URL = '';
-export const LINKEDIN_URL = '';
+// (kalm)'s own Instagram and LinkedIn pages (28 Nov 2026), listed as the
+// company's profiles for Google (sameAs in src/lib/structured-data.ts).
+export const INSTAGRAM_URL = 'https://www.instagram.com/justkalm_/';
+export const LINKEDIN_URL = 'https://www.linkedin.com/company/justkalm';
