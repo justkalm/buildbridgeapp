@@ -54,6 +54,9 @@ export function normalizeLocation(input: string): string {
 // an empty city and area until they fill in their profile, and showing
 // a bare ", " for them looks broken.
 export function formatLocation(area: string, city: string): string {
-  const parts = [area.trim(), city.trim()].filter(Boolean);
+  const a = area.trim();
+  const c = city.trim();
+  // "CSMT Mumbai" + "Mumbai" reads "CSMT Mumbai", not "CSMT Mumbai, Mumbai".
+  const parts = (a && c && a.toLowerCase().includes(c.toLowerCase()) ? [a] : [a, c]).filter(Boolean);
   return parts.length > 0 ? parts.join(', ') : 'Location not set';
 }
