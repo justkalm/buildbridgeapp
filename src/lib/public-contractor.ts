@@ -13,6 +13,7 @@
 // cache(): the page and its layout (link preview) can both ask for the
 // same slug in one request without a second database round trip.
 
+import { displayName } from '@/lib/display-name';
 import { cache } from 'react';
 import { prisma } from '@/lib/prisma';
 
@@ -71,7 +72,7 @@ export const getPublicContractor = cache(async (slug: string) => {
   // and can therefore answer a site visit request (see
   // src/app/api/site-visits/route.ts). A boolean, never the hash.
   const { passwordHash, ...publicFields } = contractor;
-  return { ...publicFields, acceptsSiteVisits: passwordHash !== null };
+  return { ...publicFields, name: displayName(publicFields.name), acceptsSiteVisits: passwordHash !== null };
 });
 
 export type PublicContractor = NonNullable<Awaited<ReturnType<typeof getPublicContractor>>>;

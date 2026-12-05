@@ -7,6 +7,7 @@
 // page, but it is kept out of Google (noindex, and not in the sitemap) until
 // someone is listed, because an empty list page counts against the site.
 
+import { displayName } from '@/lib/display-name';
 import { cache } from 'react';
 import { prisma } from '@/lib/prisma';
 import { isDemoLicense } from '@/lib/license';
@@ -47,7 +48,7 @@ const realVerifiedContractors = cache(async (): Promise<TradeCard[]> => {
     .filter((r) => !isDemoLicense(r.licenseNumber))
     .map((r) => ({
       slug: r.slug,
-      name: r.name,
+      name: displayName(r.name),
       logoUrl: r.logoUrl,
       city: r.city,
       area: r.area,

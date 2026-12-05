@@ -11,6 +11,15 @@
 
 // Distinct names in the order they first appear, trimmed, blanks dropped.
 // Two names that differ only in capitals or spacing count as one.
+// Entries that aren't a developer's name: their own project, "N/A", "-"
+// and the like (5 Dec 2026, e.g. "Self develop"). They're hidden from
+// "Worked with" rather than shown as if they were a client.
+const PLACEHOLDER = /^(self|self[\s-]*(develop(ed|ment|er)?|project|owned|funded)|own|own project|our own|personal|private|confidential|not disclosed|undisclosed|n\/?a|na|nil|none|nothing|various|multiple|others?|client|-+|\.+|0)$/i;
+
+export function isPlaceholderDeveloper(name: string): boolean {
+  return PLACEHOLDER.test(name.trim().replace(/[.\s]+$/, ''));
+}
+
 export function workedWithNames(
   projects: { developerName: string | null }[],
   isDemo: boolean
@@ -20,7 +29,7 @@ export function workedWithNames(
   const names: string[] = [];
   for (const p of projects) {
     const name = p.developerName?.trim().replace(/\s+/g, ' ');
-    if (!name) continue;
+    if (!name || isPlaceholderDeveloper(name)) continue;
     const key = name.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);

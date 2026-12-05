@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { workedWithNames, workedWithSummary } from './worked-with';
+import { isPlaceholderDeveloper, workedWithNames, workedWithSummary } from './worked-with';
 
 describe('workedWithNames', () => {
   it('keeps distinct names in first-seen order', () => {
@@ -28,3 +28,15 @@ describe('workedWithSummary', () => {
     expect(workedWithSummary(['A'], 3)).toEqual({ shown: 'A', more: 0 });
   });
 });
+
+describe('placeholder developer names', () => {
+  it('hides entries that are not a developer', () => {
+    const projects = ['Self develop', 'self', 'N/A', 'na', '-', 'Own project', 'Confidential', 'Aplite group', 'Rubberwala'].map((developerName) => ({ developerName }));
+    expect(workedWithNames(projects, false)).toEqual(['Aplite group', 'Rubberwala']);
+  });
+  it('keeps real names that merely contain those words', () => {
+    expect(isPlaceholderDeveloper('Selfridge Developers')).toBe(false);
+    expect(isPlaceholderDeveloper('Own Infra Pvt Ltd')).toBe(false);
+  });
+});
+

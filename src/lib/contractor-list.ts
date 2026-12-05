@@ -6,6 +6,7 @@
 // cards arrive with the page instead of after a second request (speed,
 // 5 Dec 2026).
 
+import { displayName } from '@/lib/display-name';
 import { SHOW_PLANS } from '@/lib/plans';
 import { workedWithNames } from '@/lib/worked-with';
 import { prisma } from '@/lib/prisma';
@@ -155,7 +156,7 @@ export async function listContractors(opts: ListOptions = {}) {
     .filter((c): c is NonNullable<typeof c> => !!c)
     .map(({ projects, ...c }) => {
       const isDemo = demoById.get(c.id) === true;
-      return { ...c, isDemo, workedWith: workedWithNames(projects, isDemo) };
+      return { ...c, name: displayName(c.name), isDemo, workedWith: workedWithNames(projects, isDemo) };
     });
 
   const nextOffset = offset + items.length < total ? offset + items.length : null;

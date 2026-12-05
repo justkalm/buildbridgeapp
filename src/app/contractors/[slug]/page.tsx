@@ -10,7 +10,9 @@ import { notFound } from 'next/navigation';
 import JsonLd from '@/components/JsonLd';
 import { getPublicContractor } from '@/lib/public-contractor';
 import { breadcrumbLd, contractorLd } from '@/lib/structured-data';
-import ContractorProfile from './ContractorProfile';
+import ContractorProfile, { type RelatedContractor } from './ContractorProfile';
+import { contractorsInTrade } from '@/lib/trade-pages';
+import { tradesOf } from '@/lib/trade-types';
 
 // Cached, and rebuilt at most every 5 minutes; changes made in admin or by
 // the contractor refresh it straight away (src/lib/refresh-public-pages.ts).
@@ -28,6 +30,17 @@ export default async function ContractorProfilePage({ params }: PageProps<'/cont
   const contractor = await getPublicContractor(slug);
   if (!contractor) notFound();
 
+  // Up to 4 other verified contractors in this one's main trade, for the
+  // "More … contractors" links at the foot of the profile (more useful
+  // pages for developers, and links between profiles for Google).
+  const primaryTrade = tradesOf(contractor.tradeTypes)[0] ?? null;
+  const related: RelatedContractor[] = primaryTrade
+    ? (await contractorsInTrade(primaryTrade).catch(() => []))
+        .filter((c) => c.slug !== contractor.slug)
+        .slice(0, 4)
+        .map((c) => ({ slug: c.slug, name: c.name, area: c.area, city: c.city, yearsInBusiness: c.yearsInBusiness }))
+    : [];
+
   return (
     <>
       <JsonLd data={contractorLd(contractor)} />
@@ -37,7 +50,7 @@ export default async function ContractorProfilePage({ params }: PageProps<'/cont
           { name: contractor.name, path: `/contractors/${contractor.slug}` },
         ])}
       />
-      <ContractorProfile contractor={contractor} />
+      <ContractorProfile contractor={contractor} primaryTrade={primaryTrade} related={related} />
     </>
   );
 }

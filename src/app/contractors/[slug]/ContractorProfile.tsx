@@ -60,7 +60,8 @@ import { VERIFICATION_EMAIL } from '@/lib/site';
 import ProfileQuoteBar, { ProfileQuoteBarSpacer } from '@/components/ProfileQuoteBar';
 import { isPlaceholderLicense, isDemoLicense } from '@/lib/license';
 import { formatLocation } from '@/lib/location';
-import { groupByTrade, tradesOf } from '@/lib/trade-types';
+import { groupByTrade, tradeSlug, tradesOf } from '@/lib/trade-types';
+import { profileSummary } from '@/lib/profile-summary';
 
 // The quote form's "Project type" choices: the contractor's trades, or
 // their raw values for a profile still on the old list.
@@ -120,7 +121,23 @@ export type ContractorDetail = {
   acceptsSiteVisits: boolean;
 };
 
-export default function ContractorProfile({ contractor }: { contractor: ContractorDetail }) {
+export type RelatedContractor = {
+  slug: string;
+  name: string;
+  area: string;
+  city: string;
+  yearsInBusiness: number | null;
+};
+
+export default function ContractorProfile({
+  contractor,
+  primaryTrade = null,
+  related = [],
+}: {
+  contractor: ContractorDetail;
+  primaryTrade?: string | null;
+  related?: RelatedContractor[];
+}) {
   const { status, data: session } = useSession();
 
   const [openProject, setOpenProject] = useState<Project | null>(null);
@@ -335,6 +352,28 @@ export default function ContractorProfile({ contractor }: { contractor: Contract
         <div>
           {contractor.bio && <p className="text-[15px] text-stone leading-relaxed mb-8">{contractor.bio}</p>}
 
+          {/* A factual summary from the profile's own data (src/lib/profile-summary.ts),
+              so every profile says something useful even when the bio is short. */}
+          {!isDemoLicense(contractor.licenseNumber) && (
+            <section aria-labelledby="glance-heading" className="mb-10">
+              <h2 id="glance-heading" className="font-display text-xl mb-3">At a glance</h2>
+              <p className="text-[15px] text-stone leading-relaxed">
+                {profileSummary({
+                  name: contractor.name,
+                  city: contractor.city,
+                  area: contractor.area,
+                  tradeTypes: contractor.tradeTypes,
+                  yearsInBusiness: contractor.yearsInBusiness,
+                  teamSizeMin: contractor.teamSizeMin,
+                  teamSizeMax: contractor.teamSizeMax,
+                  verified: contractor.verificationStatus === 'VERIFIED',
+                  projectCount: contractor.projects.length,
+                  workedWith: workedWithNames(contractor.projects, false),
+                }).join(' ')}
+              </p>
+            </section>
+          )}
+
           {/* Specialities under each trade (KALM-167). */}
           {contractor.tradeTypes.length > 0 && (
             <section aria-labelledby="specialities-heading" className="mb-10">
@@ -429,6 +468,38 @@ export default function ContractorProfile({ contractor }: { contractor: Contract
                 </div>
               ))}
             </div>
+          )}
+
+          {/* Other contractors in the same trade, and that trade's page with its
+              hiring guide. */}
+          {primaryTrade && (
+            <section aria-labelledby="related-heading" className="mt-14 pt-10 border-t border-line">
+              <h2 id="related-heading" className="font-display text-xl mb-5">
+                More {primaryTrade.toLowerCase()} contractors in Mumbai
+              </h2>
+              {related.length > 0 && (
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+                  {related.map((r) => (
+                    <li key={r.slug}>
+                      <Link
+                        href={`/contractors/${r.slug}`}
+                        prefetch={false}
+                        className="block p-4 rounded-md border border-line bg-paper hover:border-ink transition-colors"
+                      >
+                        <span className="block text-[15px] text-ink">{r.name}</span>
+                        <span className="block text-[13px] text-stone">
+                          {formatLocation(r.area, r.city)}
+                          {r.yearsInBusiness ? ` · ${r.yearsInBusiness}+ years` : ''}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <Link href={`/trades/${tradeSlug(primaryTrade)}`} className="text-sm text-ink underline underline-offset-2 hover:text-stone">
+                See all {primaryTrade} contractors, and how to choose one
+              </Link>
+            </section>
           )}
         </div>
 

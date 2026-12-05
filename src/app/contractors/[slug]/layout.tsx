@@ -11,6 +11,7 @@
 // nothing. Link-preview bots (WhatsApp, Facebook, Slack...) get the tags in
 // the page head; Next.js does that automatically for known bots.
 
+import { displayName } from '@/lib/display-name';
 import type { Metadata } from 'next';
 import { cache } from 'react';
 import { prisma } from '@/lib/prisma';
@@ -30,7 +31,7 @@ export async function generateMetadata({ params }: LayoutProps<'/contractors/[sl
   if (!c) return { title: 'Contractor' };
 
   const trades = tradesOf(c.tradeTypes);
-  const name = c.name.replace(/\s+/g, ' ').trim();
+  const name = displayName(c.name);
   const place = c.area.trim() || c.city.trim() ? formatLocation(c.area, c.city) : '';
   // What people search for: "<trade> contractor in <area>". E.g.
   // "Kismat Plumbing Works – Plumbing & Sanitation Contractor in CSMT Mumbai".

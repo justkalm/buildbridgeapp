@@ -22,6 +22,7 @@ const TABS = [
   { key: 'applications', label: 'Join forms', href: '/admin/applications' },
   { key: 'project-posts', label: 'Project Posts', href: '/admin/project-posts' },
   { key: 'review', label: 'Review', href: '/admin/review' },
+  { key: 'quality', label: 'Profile quality', href: '/admin/quality' },
   { key: 'reports', label: 'Reports', href: '/admin/reports' },
   { key: 'leads', label: 'Leads', href: '/admin/leads' },
   { key: 'messages', label: 'Messages', href: '/admin/messages' },
