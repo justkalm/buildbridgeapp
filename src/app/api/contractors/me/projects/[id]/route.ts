@@ -8,6 +8,7 @@
 // the UI never offering another contractor's project id is not enough on
 // its own.
 
+import { refreshPublicPages } from '@/lib/refresh-public-pages';
 import { NextResponse, after } from 'next/server';
 import { z } from 'zod';
 import { auth } from '@/lib/auth';
@@ -114,6 +115,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     }
   });
 
+  refreshPublicPages();
   return NextResponse.json(updated);
 }
 
@@ -141,6 +143,7 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
   await prisma.project.delete({ where: { id } });
   // A deleted project's review must stop counting toward the public rating.
   await recomputeContractorRating(contractorId);
+  refreshPublicPages();
 
   return NextResponse.json({ ok: true });
 }

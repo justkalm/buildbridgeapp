@@ -8,6 +8,7 @@
 // (including phone) — this is the admin's own view, not the public browse
 // API, so the restrictions in src/app/api/contractors/route.ts don't apply.
 
+import { refreshPublicPages } from '@/lib/refresh-public-pages';
 import { syncContractorToOps } from '@/lib/ops-sync';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -199,6 +200,7 @@ export async function POST(req: NextRequest) {
   });
 
   syncContractorToOps(contractor.id, 'contractor.updated');
+  refreshPublicPages();
   const inviteResult = data.sendInvite ? await sendContractorInvite(contractor.id) : null;
   return NextResponse.json({ ...contractor, inviteResult });
 }

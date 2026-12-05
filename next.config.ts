@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
-import { SEARCH_ENGINES_ALLOWED } from "./src/lib/site";
+import { SEARCH_ENGINES_ALLOWED, SITE_URL } from "./src/lib/site";
+
+const OLD_HOST = "kalm-gold.vercel.app";
 
 // Security headers applied to every response. Next.js had none configured
 // before this — meaning no clickjacking protection on login pages (an
@@ -8,6 +10,23 @@ import { SEARCH_ENGINES_ALLOWED } from "./src/lib/site";
 // and no explicit MIME-sniffing lockdown. These are the standard,
 // low-risk-of-breakage headers; none of them restrict anything the app
 // currently does.
+const isDev = process.env.NODE_ENV === 'development';
+const PUBLIC_CSP = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self'",
+  "img-src 'self' data: blob: https:",
+  "connect-src 'self'",
+  "worker-src 'self'",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  ...(isDev ? [] : ['upgrade-insecure-requests']),
+].join('; ');
+
 const securityHeaders = [
   {
     // Blocks the entire site from being embedded in an iframe on another
@@ -53,9 +72,15 @@ const securityHeaders = [
   // engines, alongside the robots meta tag (see SEARCH_ENGINES_ALLOWED in
   // src/lib/site.ts). The header covers non-HTML responses too.
   ...(SEARCH_ENGINES_ALLOWED ? [] : [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }]),
-  // Content-Security-Policy is NOT set here any more. It needs a fresh
-  // nonce on every page view, so proxy.ts builds it per request (task
-  // sheet F6; see the header comment there).
+  // Content-Security-Policy for the PUBLIC pages (speed, 5 Dec 2026). A
+  // fixed policy, so these pages can be built once and cached near the
+  // visitor instead of rebuilt in Singapore on every view. It allows inline
+  // scripts (Next.js writes its page data as inline scripts), which a
+  // per-request nonce would otherwise cover. The private sections (admin,
+  // dashboards, contractor account, messages) still get the strict nonce
+  // policy from src/proxy.ts; where both arrive the browser applies both,
+  // so the stricter one wins there.
+  { key: 'Content-Security-Policy', value: PUBLIC_CSP },
 ];
 
 const nextConfig: NextConfig = {
@@ -83,6 +108,23 @@ const nextConfig: NextConfig = {
       new URL('https://picsum.photos/**'),
       new URL('https://fastly.picsum.photos/**'),
     ],
+  },
+  // Old address (17 Oct 2026): pages opened on kalm-gold.vercel.app go,
+  // permanently, to the same page on the real address, so Google learns one
+  // address and old links keep working. API calls are left alone. Moved here
+  // from src/proxy.ts (5 Dec 2026) so it needs no server. Skipped if the real
+  // address isn't set (SITE_URL would then be the old one: a loop).
+  async redirects() {
+    const target = new URL(SITE_URL);
+    if (target.host === OLD_HOST) return [];
+    return [
+      {
+        source: '/:path((?!api/).*)',
+        has: [{ type: 'host', value: OLD_HOST }],
+        destination: `${target.origin}/:path`,
+        permanent: true,
+      },
+    ];
   },
   async headers() {
     return [
