@@ -46,6 +46,7 @@
 // editable through this route at all today — if that ever changes, they
 // belong in CREDENTIAL_FIELDS too.)
 
+import { refreshPublicPages } from '@/lib/refresh-public-pages';
 import { syncContractorToOps } from '@/lib/ops-sync';
 import { NextResponse, after } from 'next/server';
 import { z } from 'zod';
@@ -444,5 +445,6 @@ export async function PATCH(req: Request) {
     return valuesDiffer(parsed.data[field as keyof typeof parsed.data], existing);
   });
   if (opsChanged) syncContractorToOps(updated.id, 'contractor.updated');
+  refreshPublicPages();
   return NextResponse.json(updated);
 }

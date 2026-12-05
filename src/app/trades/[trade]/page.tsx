@@ -11,6 +11,7 @@
 // (noindex here, left out of the sitemap) until someone is listed.
 
 import type { Metadata } from 'next';
+import IntentLink from '@/components/IntentLink';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import Nav from '@/components/Nav';
@@ -49,6 +50,17 @@ export async function generateMetadata({ params }: PageProps<'/trades/[trade]'>)
     },
     ...(count === 0 ? { robots: NEVER_INDEX } : {}),
   };
+}
+
+// Cached, and rebuilt at most every 5 minutes; changes made in admin or by
+// the contractor refresh it straight away (src/lib/refresh-public-pages.ts).
+export const revalidate = 300;
+
+// Trade pages are built on their first visit and then cached (none are
+// built at deploy time, so a deploy never depends on the database). Without
+// this function the page would be rebuilt on every visit.
+export async function generateStaticParams() {
+  return [];
 }
 
 export default async function TradePage({ params }: PageProps<'/trades/[trade]'>) {
@@ -104,7 +116,7 @@ export default async function TradePage({ params }: PageProps<'/trades/[trade]'>
                     const specialities = c.tradeTypes.filter((v) => tradeOf(v) === def.trade).map(specialityLabel);
                     return (
                       <li key={c.slug}>
-                        <Link
+                        <IntentLink
                           href={`/contractors/${c.slug}`}
                           className="flex gap-4 h-full p-5 rounded-2xl border border-line bg-paper hover:border-ink transition-colors"
                         >
@@ -129,7 +141,7 @@ export default async function TradePage({ params }: PageProps<'/trades/[trade]'>
                               <p className="text-[13.5px] text-ink">{specialities.join(', ')}</p>
                             )}
                           </div>
-                        </Link>
+                        </IntentLink>
                       </li>
                     );
                   })}

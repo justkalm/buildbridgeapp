@@ -18,6 +18,10 @@ export const metadata: Metadata = {
   alternates: { canonical: '/trades' },
 };
 
+// Cached, and rebuilt at most every 5 minutes; changes made in admin or by
+// the contractor refresh it straight away (src/lib/refresh-public-pages.ts).
+export const revalidate = 300;
+
 export default async function TradesIndexPage() {
   const counts = new Map((await tradeCounts()).map((t) => [t.trade, t.count]));
 

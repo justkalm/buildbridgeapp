@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { connection } from "next/server";
 import { SEARCH_ENGINES_ALLOWED, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import { Instrument_Sans, Jost } from "next/font/google";
 import "./globals.css";
@@ -67,11 +66,10 @@ export const metadata: Metadata = {
   robots: SEARCH_ENGINES_ALLOWED ? { index: true, follow: true } : { index: false, follow: false },
 };
 
-// Every page renders per request so it can carry this request's CSP nonce
-// (see proxy.ts). Pages pre-built at deploy time have no request, so no
-// nonce, and the browser would block all their scripts.
-export default async function RootLayout({ children }: LayoutProps<"/">) {
-  await connection();
+// Public pages are pre-built and cached (speed, 5 Dec 2026). The private
+// sections (admin, dashboards, contractor account, messages) render per
+// request in their own layouts so they can carry a CSP nonce (src/proxy.ts).
+export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${bodyFont.variable} ${jost.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-paper text-ink">

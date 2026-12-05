@@ -12,6 +12,7 @@
 // afterward — never incremented/decremented in place, which would drift
 // from reality if a review is ever edited or removed.
 
+import { refreshPublicPages } from '@/lib/refresh-public-pages';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { isAdminAuthenticated } from '@/lib/admin-auth';
@@ -72,5 +73,6 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   // Recompute rather than increment/decrement — see file header comment.
   await recomputeContractorRating(project.contractorId);
 
+  refreshPublicPages();
   return NextResponse.json(updated);
 }

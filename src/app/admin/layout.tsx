@@ -1,6 +1,7 @@
 // Sets this section's browser-tab title ("Admin | (kalm)") and link preview
 // text. The page itself may be a client component, which can't set them.
 import type { Metadata } from 'next';
+import { connection } from 'next/server';
 
 // robots: the admin area carries its own noindex, so it stays out of search
 // results even after launch, when the site-wide noindex is switched off. That
@@ -17,6 +18,9 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: 'kalm admin' },
 };
 
-export default function AdminLayout({ children }: { children: React.ReactNode }) {
+// Rendered per request so its pages carry this request's CSP nonce (see
+// src/proxy.ts). Public pages are cached instead; this section is private.
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  await connection();
   return children;
 }

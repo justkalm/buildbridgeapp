@@ -1,47 +1,44 @@
 // proxy.ts
 //
-// Runs before every page request (Next.js 16 renamed Middleware to Proxy;
-// it now runs on the Node.js runtime). It does two jobs:
+// Runs before requests to the PRIVATE pages only (admin, the two dashboards,
+// the contractor account pages, messages). Next.js 16 renamed Middleware to
+// Proxy; it runs on the Node.js runtime. Public pages (homepage, Browse,
+// trades, profiles, About...) don't pass through here at all, so Vercel can
+// serve their cached copies straight from its network near the visitor
+// without starting a server (speed, 5 Dec 2026).
 //
-// 1. CONTENT SECURITY POLICY WITH A NONCE (task sheet F6). Every page view
-//    gets a fresh random "nonce" and a CSP header that only lets scripts
-//    carrying that exact nonce run. Next.js reads the nonce from the CSP
-//    header during rendering and stamps it on its own scripts
-//    automatically. An attacker who manages to inject a <script> into a
-//    page can't know this request's nonce, so the browser refuses to run
-//    it. This replaces the old 'unsafe-inline' script policy, which let ANY
-//    inline script run.
-//    Cost: nonces only work on pages rendered per request, so the root
-//    layout forces dynamic rendering (await connection() in
-//    src/app/layout.tsx). Pages are no longer pre-built and cached; at our
-//    traffic this is fine.
+// 1. CONTENT SECURITY POLICY WITH A NONCE (task sheet F6), on the private
+//    pages. Every view gets a fresh random "nonce" and a CSP header that only
+//    lets scripts carrying that exact nonce run; Next.js stamps it on its own
+//    scripts while rendering. An attacker who manages to inject a <script>
+//    can't know the nonce, so the browser refuses to run it. Nonces only work
+//    on pages rendered per request, so these sections' layouts call
+//    connection() (src/app/{admin,dashboard,contractor,messages}/layout.tsx).
+//    The public pages use the fixed policy in next.config.ts instead, which
+//    allows inline scripts so those pages can be cached; they hold no
+//    private data and no signed-in actions happen on them without a
+//    further request to the server.
 //    'strict-dynamic' lets scripts that a trusted (nonce-carrying) script
 //    loads also run, which is how Next.js loads its page chunks.
-//    style-src keeps 'unsafe-inline' on purpose: React writes style=""
-//    attributes, which nonces can't cover, and style injection is far less
-//    dangerous than script injection.
-//    'unsafe-eval' is added ONLY in development (React's dev tools use
-//    eval; production never does). upgrade-insecure-requests is added only
-//    in production, so phone testing over the laptop's plain-http Wi-Fi
-//    address keeps working.
+//    style-src keeps 'unsafe-inline': React writes style="" attributes, which
+//    nonces can't cover, and style injection is far less dangerous.
+//    'unsafe-eval' is added ONLY in development (React's dev tools use eval).
+//    upgrade-insecure-requests is added only in production, so phone testing
+//    over the laptop's plain-http Wi-Fi address keeps working.
 //
 // 2. ADMIN PAGE GATE. Every /admin/* page except /admin itself (the login
 //    form) redirects to /admin unless the visitor has an ACTIVE admin
 //    session: valid signature, not expired, not signed out or revoked (see
 //    src/lib/admin-auth.ts). API routes under /api/admin check the same
-//    thing themselves, so this matcher doesn't cover /api.
+//    thing themselves.
 //
-// 3. OLD ADDRESS (17 Oct 2026). Pages opened on the old address
-//    kalm-gold.vercel.app are sent, permanently (308), to the same page on
-//    the real address (SITE_URL, app.justkalm.in on the live site). That
-//    way Google only ever learns one address, and old links and bookmarks
-//    still work. API calls are not redirected (the matcher skips /api).
+// The old-address redirect (kalm-gold.vercel.app) that used to live here is
+// now in next.config.ts (redirects), so it needs no server either.
 
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { isAdminTokenActive } from '@/lib/admin-auth';
 import { ADMIN_COOKIE_NAME } from '@/lib/admin-token';
-import { SITE_URL } from '@/lib/site';
 
 function buildCsp(nonce: string): string {
   const isDev = process.env.NODE_ENV === 'development';
@@ -62,22 +59,12 @@ function buildCsp(nonce: string): string {
   ].join('; ');
 }
 
-const OLD_HOSTS = new Set(['kalm-gold.vercel.app']);
-
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
-  const host = (req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? '').split(',')[0].trim().toLowerCase();
-  if (OLD_HOSTS.has(host)) {
-    const target = new URL(SITE_URL);
-    // Only if the real address is somewhere else, so a missing NEXTAUTH_URL
-    // (SITE_URL then falls back to the old address) can't cause a loop.
-    if (target.host !== host) {
-      target.pathname = pathname;
-      target.search = req.nextUrl.search;
-      return NextResponse.redirect(target, 308);
-    }
-  }
+  // Files inside these sections (e.g. /admin/manifest.webmanifest) are not
+  // pages: no gate, no CSP, as before.
+  if (/\.[^/]+$/.test(pathname)) return NextResponse.next();
 
   // /admin itself is the login page: never gate it, or a logged-out
   // visitor would be redirected to /admin, forever.
@@ -102,9 +89,8 @@ export async function proxy(req: NextRequest) {
   return response;
 }
 
-// Every page, but not API routes (JSON, no scripts), Next's static files
-// and image optimiser, or the files in /public (icons, sw.js), which have
-// a dot in their name.
 export const config = {
-  matcher: ['/((?!api|_next/static|_next/image|.*\\..*).*)'],
+  // Private sections only. Each pattern also matches the section's own root
+  // (e.g. /dashboard). Public pages are deliberately left out (see above).
+  matcher: ['/admin/:path*', '/dashboard/:path*', '/contractor/:path*', '/messages/:path*'],
 };

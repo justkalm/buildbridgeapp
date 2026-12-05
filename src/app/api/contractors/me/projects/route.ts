@@ -10,6 +10,7 @@
 // true now that the contractor types them in directly; nothing about who
 // enters the data changes its verification status).
 
+import { refreshPublicPages } from '@/lib/refresh-public-pages';
 import { NextResponse, after } from 'next/server';
 import { z } from 'zod';
 import { auth } from '@/lib/auth';
@@ -119,5 +120,6 @@ export async function POST(req: Request) {
     }
   });
 
+  refreshPublicPages();
   return NextResponse.json(project);
 }

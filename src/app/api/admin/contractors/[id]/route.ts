@@ -12,6 +12,7 @@
 // visits or projects exist, until the caller sends the contractor's exact name as
 // confirmName (KALM-241). Every delete is also written to the moderation log.
 
+import { refreshPublicPages } from '@/lib/refresh-public-pages';
 import { syncContractorToOps, syncContractorRemovedToOps } from '@/lib/ops-sync';
 import { NextRequest, NextResponse } from 'next/server';
 import { isAdminAuthenticated } from '@/lib/admin-auth';
@@ -98,6 +99,7 @@ export async function DELETE(
       return NextResponse.json({ error: 'Contractor not found' }, { status: 404 });
     }
     syncContractorRemovedToOps(id);
+    refreshPublicPages();
     return NextResponse.json({ ok: true, deletedName });
   } catch (err) {
     if (err instanceof NeedsConfirmation) {
@@ -345,5 +347,6 @@ export async function PATCH(
 
   // Only the plan is shown in the Operations app, so only a plan change is worth an event.
   if (hasTier) syncContractorToOps(id, 'contractor.updated');
+  refreshPublicPages();
   return NextResponse.json({ ok: true, contractor: updated });
 }
