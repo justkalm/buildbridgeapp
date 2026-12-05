@@ -87,11 +87,13 @@ let lastBackend: 'redis' | 'memory' | null = null;
 
 function getRedis(): Redis | null {
   if (redisClient !== undefined) return redisClient;
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  // Upstash's own names, or the KV_REST_API_* names Vercel sets when Upstash
+  // is added from Vercel's Storage tab (5 Dec 2026). Either pair works.
+  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
   if (!url || !token) {
     redisClient = null;
-    warnOnce('UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN not set');
+    warnOnce('UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN (or KV_REST_API_URL / KV_REST_API_TOKEN) not set');
   } else {
     redisClient = new Redis({ url, token });
   }
