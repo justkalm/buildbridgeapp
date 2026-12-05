@@ -23,7 +23,13 @@ export const metadata: Metadata = {
 export const revalidate = 300;
 
 export default async function TradesIndexPage() {
-  const counts = new Map((await tradeCounts()).map((t) => [t.trade, t.count]));
+  // This page is built at deploy time. If the database can't be reached
+  // then (e.g. a preview build without database access), build it without
+  // the counts rather than failing the deploy; the counts appear when the
+  // page next refreshes (within 5 minutes, or at once after an admin change).
+  const counts = await tradeCounts()
+    .then((rows) => new Map(rows.map((t) => [t.trade, t.count])))
+    .catch(() => null);
 
   return (
     <>
@@ -42,7 +48,7 @@ export default async function TradesIndexPage() {
       <main className="flex-1 py-14">
         <ul className="max-w-[1180px] mx-auto px-5 sm:px-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {TRADES.map((t) => {
-            const count = counts.get(t.trade) ?? 0;
+            const count = counts?.get(t.trade) ?? 0;
             return (
               <li key={t.trade}>
                 <Link
@@ -50,9 +56,11 @@ export default async function TradesIndexPage() {
                   className="block h-full p-5 rounded-2xl border border-line bg-paper hover:border-ink transition-colors"
                 >
                   <h2 className="font-display text-lg text-ink mb-1">{t.trade}</h2>
-                  <p className="text-[13px] text-stone mb-3">
-                    {count > 0 ? `${count} verified ${count === 1 ? 'contractor' : 'contractors'}` : 'Contractors coming soon'}
-                  </p>
+                  {counts && (
+                    <p className="text-[13px] text-stone mb-3">
+                      {count > 0 ? `${count} verified ${count === 1 ? 'contractor' : 'contractors'}` : 'Contractors coming soon'}
+                    </p>
+                  )}
                   <p className="text-[13px] text-stone leading-relaxed">
                     {t.specialities.slice(0, 5).join(', ')}
                     {t.specialities.length > 5 ? ' and more' : ''}
