@@ -35,13 +35,20 @@ export function profileSummary(c: SummaryInput): string[] {
   const trades = tradesOf(c.tradeTypes);
   const place = c.area.trim() || c.city.trim() ? formatLocation(c.area, c.city) : 'Mumbai';
   const years = c.yearsInBusiness ? `, with ${c.yearsInBusiness}+ years in business` : '';
-  const what =
-    trades.length === 0
-      ? 'contractor'
-      : trades.length === 1
-        ? `${trades[0]} contractor`
-        : `contractor working in ${joinList(trades.slice(0, 3))}${trades.length > 3 ? ' and more' : ''}`;
-  out.push(`${c.name} is ${c.verified ? 'a verified' : 'a'} ${what} based in ${place}${years}.`);
+  const verified = c.verified ? 'a verified' : 'a';
+  if (trades.length <= 1) {
+    const what = trades.length === 1 ? `${trades[0]} contractor` : 'contractor';
+    out.push(`${c.name} is ${verified} ${what} based in ${place}${years}.`);
+  } else {
+    // Several trades read better as their own sentence.
+    out.push(`${c.name} is ${verified} contractor based in ${place}${years}.`);
+    const more = trades.length - 3;
+    const list =
+      more > 0
+        ? `${trades.slice(0, 3).join(', ')} and ${more} more ${more === 1 ? 'trade' : 'trades'}`
+        : joinList(trades);
+    out.push(`They work across ${list}.`);
+  }
 
   // Specialities, own typed-in ones included, in the order of their trades.
   const specs = c.tradeTypes.filter((v) => tradeOf(v)).map(specialityLabel);

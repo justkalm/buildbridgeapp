@@ -20,6 +20,11 @@ describe('profileSummary', () => {
     expect(s).toHaveLength(2);
     expect(s[0]).toBe('Heena Construction is a Flooring & Tiling contractor based in Bandra, Mumbai.');
   });
+  it('gives several trades their own sentence', () => {
+    const s = profileSummary({ ...base, tradeTypes: ['RCC work', 'Terrace waterproofing', 'Aluminium windows', 'Marble flooring'] });
+    expect(s[0]).toBe('Heena Construction is a verified contractor based in Bandra, Mumbai, with 32+ years in business.');
+    expect(s[1]).toBe('They work across Civil & RCC, Waterproofing & Roofing, Doors & Windows and 1 more trade.');
+  });
   it('joins lists naturally', () => {
     expect(joinList(['a'])).toBe('a');
     expect(joinList(['a', 'b', 'c'])).toBe('a, b and c');
