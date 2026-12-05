@@ -4,8 +4,9 @@ import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
   alternates: { canonical: '/about' },
-  title: 'About',
-  description: 'Who is behind (kalm), and why we built it.',
+  title: { absolute: 'About (kalm) – Verified Contractors in Mumbai' },
+  description:
+    'Who is behind (kalm), and why we built it: a simpler way for Mumbai developers to find contractors whose GSTIN we check and whom we speak to directly.',
 };
 
 export default function AboutLayout({ children }: { children: React.ReactNode }) {

@@ -52,7 +52,9 @@ export async function generateMetadata({ params }: LayoutProps<'/contractors/[sl
     : { url: '/icon-512.png', width: 512, height: 512, alt: '(kalm)' };
 
   return {
-    title,
+    // absolute: no " | (kalm)" on profiles, so Google shows more of the
+    // name, trade and place before it cuts the title off (~60 characters).
+    title: { absolute: title },
     description,
     alternates: { canonical: `/contractors/${slug}` },
     openGraph: { type: 'profile', title: `${title} | (kalm)`, description, images: [image], url: `/contractors/${slug}` },

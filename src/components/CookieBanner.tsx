@@ -68,18 +68,22 @@ export default function CookieBanner() {
   if (dismissed) return null;
 
   return (
-    <div className="fixed bottom-0 inset-x-0 z-50 bg-ink text-paper px-6 py-4">
-      <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-4 flex-wrap">
-        <p className="text-sm text-paper/90">
-          We use cookies necessary for the site to work, like keeping you signed in. See our{' '}
+    // A slim bar on phones (5 Dec 2026): one short line next to the button,
+    // instead of a block covering a fifth of the screen.
+    <div className="fixed bottom-0 inset-x-0 z-50 bg-ink text-paper px-4 py-2.5 sm:px-6 sm:py-4">
+      <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-3 sm:gap-4">
+        <p className="text-xs sm:text-sm leading-snug text-paper/90">
+          <span className="sm:hidden">Only essential cookies, to keep you signed in. </span>
+          <span className="hidden sm:inline">We use cookies necessary for the site to work, like keeping you signed in. See our </span>
           <a href="/privacy" className="underline underline-offset-2 hover:text-paper">
-            privacy policy
-          </a>{' '}
-          for details.
+            <span className="sm:hidden">Privacy</span>
+            <span className="hidden sm:inline">privacy policy</span>
+          </a>
+          <span className="hidden sm:inline"> for details.</span>
         </p>
         <button
           onClick={dismiss}
-          className="shrink-0 text-sm px-4 py-2 rounded-full bg-paper text-ink font-medium hover:bg-paper/90 transition-colors"
+          className="shrink-0 text-xs sm:text-sm px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full bg-paper text-ink font-medium hover:bg-paper/90 transition-colors"
         >
           Got it
         </button>

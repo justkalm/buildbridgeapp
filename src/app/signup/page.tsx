@@ -2,7 +2,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { signIn } from 'next-auth/react';
 import Link from 'next/link';
@@ -10,6 +10,7 @@ import Nav from '@/components/Nav';
 import Footer from '@/components/Footer';
 import { PASSWORD_MIN_LENGTH, PASSWORD_HINT } from '@/lib/password-rules';
 import PasswordInput from '@/components/PasswordInput';
+import { returnToFromLocation, withReturnTo } from '@/lib/return-to';
 
 export default function SignupPage() {
   const router = useRouter();
@@ -19,6 +20,13 @@ export default function SignupPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // Back to the contractor's profile afterwards when they came from one
+  // (?next=, see src/lib/return-to.ts). Read after load: the page is cached.
+  const [next, setNext] = useState<string | null>(null);
+  useEffect(() => {
+    const t = setTimeout(() => setNext(returnToFromLocation()), 0);
+    return () => clearTimeout(t);
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -51,9 +59,10 @@ export default function SignupPage() {
       if (signInResult?.ok && !signInResult.error) {
         // Straight to their own dashboard (owner, 1 Oct), not Browse, so
         // it's clear the account now exists and they're signed in.
-        router.push('/dashboard');
+        // Or straight back to the contractor they were looking at.
+        router.push(returnToFromLocation() ?? '/dashboard');
       } else {
-        router.push('/login');
+        router.push(withReturnTo('/login', returnToFromLocation()));
       }
     } catch {
       setError('Something went wrong. Please try again.');
@@ -147,7 +156,7 @@ export default function SignupPage() {
 
           <p className="text-sm text-stone mt-6 text-center">
             Already have an account?{' '}
-            <Link href="/login" className="text-ink font-medium">
+            <Link href={withReturnTo('/login', next)} className="text-ink font-medium">
               Sign in
             </Link>
           </p>

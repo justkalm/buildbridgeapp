@@ -24,6 +24,8 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { withReturnTo } from '@/lib/return-to';
 import { MAX_SITES, MIN_NOTICE_MS, SLOT_COUNT, minSitesFor } from '@/lib/site-visits';
 
 type ProjectOption = { id: string; title: string };
@@ -59,6 +61,8 @@ export default function SiteVisitRequest({
   // Computed once when the form opens, not on every render, so the
   // "earliest allowed" time doesn't drift while someone is filling it in.
   const [minValue, setMinValue] = useState('');
+  // Sign-in brings them back to this profile (src/lib/return-to.ts).
+  const here = usePathname();
 
   const minSites = minSitesFor(projects.length);
   const maxSites = Math.min(MAX_SITES, projects.length);
@@ -68,7 +72,7 @@ export default function SiteVisitRequest({
       <div className="border border-line rounded-md p-5 bg-paper mb-6">
         <p className="font-medium text-sm mb-1">See their work in person</p>
         <p className="text-sm text-stone">
-          <Link href="/login" className="underline underline-offset-2 hover:text-ink">
+          <Link href={withReturnTo('/login', here)} className="underline underline-offset-2 hover:text-ink">
             Sign in as a developer
           </Link>{' '}
           to schedule a visit to {contractorName}&apos;s completed sites.

@@ -4,7 +4,9 @@ import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
   alternates: { canonical: '/contact' },
-  title: 'Contact',
+  title: 'Contact Us',
+  description:
+    'Get in touch with (kalm): questions about hiring verified contractors in Mumbai, listing your business, or partnering with us. Email connect@justkalm.in.',
 };
 
 export default function ContactLayout({ children }: { children: React.ReactNode }) {

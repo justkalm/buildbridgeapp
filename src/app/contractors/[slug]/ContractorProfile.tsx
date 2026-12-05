@@ -41,6 +41,7 @@ import VerifiedBadge from '@/components/VerifiedBadge';
 import ShortlistButton from '@/components/ShortlistButton';
 import ProfileMessageButton from '@/components/ProfileMessageButton';
 import ProfileMessageLoginLink from '@/components/ProfileMessageLoginLink';
+import { withReturnTo } from '@/lib/return-to';
 import ProfileImage from '@/components/ProfileImage';
 import ProfileStars from '@/components/ProfileStars';
 import ProfileReview from '@/components/ProfileReview';
@@ -502,7 +503,7 @@ export default function ContractorProfile({ contractor }: { contractor: Contract
               <div>
                 <p className="text-sm text-stone mb-4">Sign in to request a quote from this contractor.</p>
                 <Link
-                  href="/signup"
+                  href={withReturnTo('/signup', `/contractors/${contractor.slug}`)}
                   data-quote-focus
                   className="block text-center bg-ink text-paper font-medium text-sm py-3 rounded-full hover:bg-stone transition-colors"
                 >
@@ -510,7 +511,7 @@ export default function ContractorProfile({ contractor }: { contractor: Contract
                 </Link>
                 <p className="text-xs text-stone text-center mt-3">
                   Already have an account?{' '}
-                  <Link href="/login" className="underline underline-offset-2 hover:text-ink">
+                  <Link href={withReturnTo('/login', `/contractors/${contractor.slug}`)} className="underline underline-offset-2 hover:text-ink">
                     Sign in
                   </Link>
                 </p>

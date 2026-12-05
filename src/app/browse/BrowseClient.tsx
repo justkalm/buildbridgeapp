@@ -10,8 +10,7 @@
 import { SHOW_RATINGS } from '@/lib/ratings';
 import { SHOW_PLANS } from '@/lib/plans';
 import { workedWithSummary } from '@/lib/worked-with';
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import IntentLink from '@/components/IntentLink';
 import Nav from '@/components/Nav';
@@ -81,6 +80,12 @@ const LEGACY_CATEGORY_TO_TRADE: Record<string, string> = {
   'Facade & Cladding': 'Facade & Glazing',
 };
 
+// Normalise city/area spelling (see src/lib/location.ts) so the cards show
+// one spelling per place, even for rows saved before that was enforced.
+function tidyRows(rows: Contractor[]): Contractor[] {
+  return rows.map((c) => ({ ...c, city: normalizeLocation(c.city), area: normalizeLocation(c.area) }));
+}
+
 function initialTrade(params: { get(name: string): string | null }): string {
   const trade = params.get('trade');
   if (trade && ALL_TRADES.includes(trade)) return trade;
@@ -92,28 +97,30 @@ const MIN_PROJECTS_OPTIONS = [0, 1, 3, 5];
 const DEFAULT_KEY = 'sort=experience';
 
 function BrowsePageInner({ initial }: { initial: BrowseResponse | null }) {
-  const searchParams = useSearchParams();
-  const router = useRouter();
   // Cards loaded so far (20 at a time; "Load more" appends the next 20).
-  const [contractors, setContractors] = useState<Contractor[] | null>(null);
-  const [total, setTotal] = useState(0); // contractors matching the filters, demos included
-  const [realCount, setRealCount] = useState(0); // the same, demos left out
-  const [nextOffset, setNextOffset] = useState<number | null>(null);
-  const [facets, setFacets] = useState<Facets | null>(null);
+  // They start as the first batch the server sent with the page, so the
+  // cards are in the page's HTML (for visitors on slow phones and for
+  // Google) instead of appearing only after a second request.
+  const [contractors, setContractors] = useState<Contractor[] | null>(() => (initial ? tidyRows(initial.items) : null));
+  const [total, setTotal] = useState(initial?.total ?? 0); // contractors matching the filters, demos included
+  const [realCount, setRealCount] = useState(initial?.realCount ?? 0); // the same, demos left out
+  const [nextOffset, setNextOffset] = useState<number | null>(initial?.nextOffset ?? null);
+  const [facets, setFacets] = useState<Facets | null>(initial?.facets ?? null);
   // Which filter set the cards on screen belong to; while it differs from the
   // current filters, a new batch is on its way.
-  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const [loadedKey, setLoadedKey] = useState<string | null>(initial ? DEFAULT_KEY : null);
   const [loadingMore, setLoadingMore] = useState(false);
   // Only the newest request may update the page, so a slow answer to an old
   // filter can't overwrite the results of a newer one.
   const requestId = useRef(0);
   const [error, setError] = useState<string | null>(null);
-  // The trade filter (KALM-167): one of the 20 trades in
+  // The trade filter (KALM-167): one of the trades in
   // src/lib/trade-types.ts. A contractor matches when any of their
-  // specialities belongs to it. Homepage shortcuts link with ?trade=;
-  // ?category= is still read for links made before the new list, mapped
-  // to the nearest new trade.
-  const [selectedTrade, setSelectedTrade] = useState<string>(() => initialTrade(searchParams));
+  // specialities belongs to it. Links can open Browse pre-filtered with
+  // ?trade= (or the older ?category=, mapped to the nearest new trade);
+  // that is read after the page loads (see "Filters in the address" below),
+  // so the page itself can be built once and cached.
+  const [selectedTrade, setSelectedTrade] = useState<string>('all');
   const [selectedCity, setSelectedCity] = useState<string>('all');
   // Area (neighbourhood, e.g. "Thane", "Andheri West") narrows within a
   // city rather than replacing it — see #12. Reset to 'all' whenever the
@@ -145,12 +152,52 @@ function BrowsePageInner({ initial }: { initial: BrowseResponse | null }) {
   // place, even for rows saved before capitalisation was enforced on save
   // (see src/lib/location.ts).
   function tidy(rows: Contractor[]): Contractor[] {
-    return rows.map((c) => ({ ...c, city: normalizeLocation(c.city), area: normalizeLocation(c.area) }));
+    return tidyRows(rows);
   }
 
-  // The server-rendered first batch, used once if the page opened with no
-  // filters (a ?trade= link starts filtered, so it fetches instead).
+  // The server-rendered first batch is already on screen; don't fetch it
+  // again on arrival. Any filter (from the address or a click) fetches.
   const usedInitial = useRef(false);
+
+  // Filters in the address (5 Dec 2026): opening /browse?trade=…&area=…
+  // applies those filters, and every change is written back to the address,
+  // so a filtered list can be shared or bookmarked and survives Back.
+  // `restored` stops the address being rewritten before it has been read.
+  const restored = useRef(false);
+  useEffect(() => {
+    // 0ms timer rather than setting state inline (react-hooks/set-state-in-effect).
+    const t = setTimeout(() => {
+      const q = new URLSearchParams(window.location.search);
+      const trade = initialTrade(q);
+      if (trade !== 'all') setSelectedTrade(trade);
+      const city = q.get('city');
+      if (city) setSelectedCity(normalizeLocation(city));
+      const area = q.get('area');
+      if (area) setSelectedArea(normalizeLocation(area));
+      const exp = Number.parseInt(q.get('minExperience') ?? '', 10);
+      if (Number.isFinite(exp) && exp > 0) setMinExperience(exp);
+      const proj = Number.parseInt(q.get('minProjects') ?? '', 10);
+      if (Number.isFinite(proj) && proj > 0) setMinProjects(proj);
+      const sort = q.get('sort') as SortOption | null;
+      if (sort === 'projects' || sort === 'location') setSortBy(sort);
+      restored.current = true;
+    }, 0);
+    return () => clearTimeout(t);
+  }, []);
+  useEffect(() => {
+    if (!restored.current) return;
+    const q = new URLSearchParams();
+    if (selectedTrade !== 'all') q.set('trade', selectedTrade);
+    if (selectedCity !== 'all') q.set('city', selectedCity);
+    if (selectedArea !== 'all') q.set('area', selectedArea);
+    if (minExperience > 0) q.set('minExperience', String(minExperience));
+    if (minProjects > 0) q.set('minProjects', String(minProjects));
+    if (sortBy !== 'experience') q.set('sort', sortBy);
+    const next = q.toString() ? `/browse?${q}` : '/browse';
+    if (next !== window.location.pathname + window.location.search) {
+      window.history.replaceState(window.history.state, '', next);
+    }
+  }, [selectedTrade, selectedCity, selectedArea, minExperience, minProjects, sortBy]);
 
   // First batch: runs on arrival and again whenever a filter or the sort changes.
   useEffect(() => {
@@ -158,18 +205,7 @@ function BrowsePageInner({ initial }: { initial: BrowseResponse | null }) {
     const key = queryFor(0);
     if (initial && !usedInitial.current && key === DEFAULT_KEY) {
       usedInitial.current = true;
-      // 0ms timer rather than setting state inline (react-hooks/set-state-in-effect).
-      const t = setTimeout(() => {
-        if (id !== requestId.current) return;
-        setContractors(tidy(initial.items));
-        setTotal(initial.total);
-        setRealCount(initial.realCount);
-        setNextOffset(initial.nextOffset);
-        if (initial.facets) setFacets(initial.facets);
-        setLoadedKey(key);
-        setError(null);
-      }, 0);
-      return () => clearTimeout(t);
+      return;
     }
     usedInitial.current = true;
     fetch(`/api/contractors?${key}`)
@@ -285,16 +321,8 @@ function BrowsePageInner({ initial }: { initial: BrowseResponse | null }) {
     setSelectedArea('all');
     setMinExperience(0);
     setMinProjects(0);
-    // ?trade= / ?category= (and so the initial selectedTrade value) come from the
-    // URL, not component state. Clearing just the state above left a
-    // homepage category link's ?category=... still applied after clicking
-    // "Clear filters", since the filter logic reads it straight from
-    // searchParams on every render regardless of component state.
-    // Actually navigating to the bare /browse URL is what clears it for
-    // real.
-    if (searchParams.toString()) {
-      router.replace('/browse');
-    }
+    // The address follows the filters (see "Filters in the address"), so it
+    // goes back to plain /browse by itself.
   }
 
   // Phone filter sheet (KALM-059). closeSheet must be a stable function:
@@ -682,21 +710,6 @@ function FilterSelect({
   );
 }
 
-// The Suspense fallback (shown while useSearchParams resolves) is the
-// same card skeleton the page shows while contractors load, rather than
-// a blank screen, so the two loading phases look like one.
-export type { BrowseResponse };
-
 export default function BrowseClient({ initial }: { initial: BrowseResponse | null }) {
-  return (
-    <Suspense
-      fallback={
-        <main className="flex-1 max-w-[1440px] mx-auto px-5 sm:px-8 py-10 w-full">
-          <BrowseCardSkeleton />
-        </main>
-      }
-    >
-      <BrowsePageInner initial={initial} />
-    </Suspense>
-  );
+  return <BrowsePageInner initial={initial} />;
 }

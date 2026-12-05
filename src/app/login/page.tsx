@@ -18,7 +18,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { signIn, type SignInResponse } from 'next-auth/react';
 import Link from 'next/link';
@@ -26,6 +26,7 @@ import Nav from '@/components/Nav';
 import Footer from '@/components/Footer';
 import { LOGIN_RATE_LIMITED_CODE } from '@/lib/auth-codes';
 import PasswordInput from '@/components/PasswordInput';
+import { returnToFromLocation, withReturnTo } from '@/lib/return-to';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -33,6 +34,13 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // Where a developer goes after signing in when they came from a profile
+  // (?next=, see src/lib/return-to.ts). Read after load: the page is cached.
+  const [next, setNext] = useState<string | null>(null);
+  useEffect(() => {
+    const t = setTimeout(() => setNext(returnToFromLocation()), 0);
+    return () => clearTimeout(t);
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -64,7 +72,9 @@ export default function LoginPage() {
       const sessionRes = await fetch('/api/auth/session');
       const session = await sessionRes.json();
       const role = session?.user?.role;
-      router.push(role === 'contractor' ? '/contractor/dashboard' : role === 'developer' ? '/dashboard' : '/browse');
+      // A developer who came from a contractor's profile goes back to it.
+      const back = returnToFromLocation();
+      router.push(role === 'contractor' ? '/contractor/dashboard' : role === 'developer' ? back ?? '/dashboard' : '/browse');
     } else if (result?.code === LOGIN_RATE_LIMITED_CODE) {
       setError(
         'Too many sign-in attempts. Please wait 15 minutes and try again, or use “Forgot password?” below to reset it now.'
@@ -122,7 +132,7 @@ export default function LoginPage() {
 
           <p className="text-sm text-stone mt-6 text-center">
             Don&apos;t have an account?{' '}
-            <Link href="/signup" className="text-ink font-medium">
+            <Link href={withReturnTo('/signup', next)} className="text-ink font-medium">
               Sign up as a developer
             </Link>{' '}
             or{' '}

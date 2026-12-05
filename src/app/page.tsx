@@ -13,7 +13,8 @@ import Footer from '@/components/Footer';
 import KalmTrace from '@/components/KalmTrace';
 import JsonLd from '@/components/JsonLd';
 import SignedInRedirect from '@/components/SignedInRedirect';
-import { ALL_TRADES, HOMEPAGE_TRADES } from '@/lib/trade-types';
+import { ALL_TRADES, HOMEPAGE_TRADES, tradeSlug } from '@/lib/trade-types';
+import { tradeCounts } from '@/lib/trade-pages';
 import { organizationLd, websiteLd } from '@/lib/structured-data';
 
 // Search title (SEO, 5 Nov 2026): the old "(kalm) | Kaam. Connected." had no
@@ -23,10 +24,21 @@ export const metadata: Metadata = {
   alternates: { canonical: '/' },
 };
 
-// Built once and cached: nothing here depends on the visitor. Signed-in
+// Cached for everyone: nothing here depends on the visitor (signed-in
 // contractors and developers are sent on to their dashboard by
-// SignedInRedirect, in the browser.
-export default function Home() {
+// SignedInRedirect, in the browser). Rebuilt at most every 5 minutes, and at
+// once after admin changes (src/lib/refresh-public-pages.ts), so the trade
+// shortcuts only show trades that have verified contractors.
+export const revalidate = 300;
+
+export default async function Home() {
+  // Trades with at least one verified contractor. If the database can't be
+  // reached (e.g. a build without it), show the usual shortcuts.
+  const withContractors = await tradeCounts()
+    .then((rows) => new Set(rows.filter((t) => t.count > 0).map((t) => t.trade)))
+    .catch(() => null);
+  const shortcuts = withContractors ? HOMEPAGE_TRADES.filter((t) => withContractors.has(t)) : HOMEPAGE_TRADES;
+
   return (
     <>
       <SignedInRedirect />
@@ -80,12 +92,13 @@ export default function Home() {
           </h2>
 
           <div className="flex flex-wrap gap-3">
-            {/* The trades almost every project hires (KALM-167); the rest
-                are one tap away in Browse's trade filter. */}
-            {HOMEPAGE_TRADES.map((trade) => (
+            {/* The trades almost every project hires (KALM-167), leaving
+                out any with no verified contractor yet; each goes to its
+                trade page. The rest are on /trades. */}
+            {shortcuts.map((trade) => (
               <Link
                 key={trade}
-                href={`/browse?trade=${encodeURIComponent(trade)}`}
+                href={`/trades/${tradeSlug(trade)}`}
                 className="text-sm px-5 py-2.5 rounded-full border border-line bg-paper text-ink hover:border-ink transition-colors"
               >
                 {trade}

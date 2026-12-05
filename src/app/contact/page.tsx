@@ -5,6 +5,7 @@
 import { useState } from 'react';
 import Nav from '@/components/Nav';
 import Footer from '@/components/Footer';
+import { INSTAGRAM_URL } from '@/lib/site';
 
 export default function ContactPage() {
   const [name, setName] = useState('');
@@ -74,7 +75,7 @@ export default function ContactPage() {
 
             <div className="flex gap-4">
               <a
-                href="https://www.instagram.com/justkalm_?igsi=NnI5cnJ4bGc3bjN0&utm_source=qr"
+                href={INSTAGRAM_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-sm px-4 py-2 rounded-full border border-line text-ink hover:border-ink transition-colors"

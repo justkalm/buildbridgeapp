@@ -5,8 +5,11 @@ import { NEVER_INDEX, SEARCH_ENGINES_ALLOWED } from '@/lib/site';
 
 export const metadata: Metadata = {
   alternates: { canonical: '/contractor/signup' },
-  title: 'List your business',
-  description: 'List your contracting business on (kalm) and get enquiries from developers.',
+  // absolute: the contractor section's layout sets no title template, so
+  // without this the brand would be missing from the tab and Google.
+  title: { absolute: 'List Your Contracting Business in Mumbai | (kalm)' },
+  description:
+    'Contractors in Mumbai: show your completed projects on (kalm) and get quote requests straight from developers. No middleman. Free to join during our pilot.',
   // The contractor section is kept out of search (contractor/layout.tsx),
   // but this page is how contractors find us, so it follows the site-wide
   // switch like the other public pages.

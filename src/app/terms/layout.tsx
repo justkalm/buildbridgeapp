@@ -4,7 +4,9 @@ import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
   alternates: { canonical: '/terms' },
-  title: 'Terms',
+  title: 'Terms of Use',
+  description:
+    'The terms for using (kalm), the Mumbai platform where developers find verified contractors: accounts, listings, quote requests and what Verified means.',
 };
 
 export default function TermsLayout({ children }: { children: React.ReactNode }) {
