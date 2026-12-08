@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { WHATSAPP_DETAILS_MAX, loginLinkWhatsappText, quoteRequestWhatsappText, whatsappMessageLink } from './whatsapp';
+import {
+  WHATSAPP_DETAILS_MAX,
+  loginLinkWhatsappText,
+  quoteRequestWhatsappText,
+  referralWhatsappText,
+  whatsappMessageLink,
+} from './whatsapp';
 
 describe('whatsappMessageLink', () => {
   it('fills the message in for a clear Indian mobile number', () => {
@@ -68,5 +74,13 @@ describe('quoteRequestWhatsappText', () => {
     expect(text).not.toContain('x'.repeat(WHATSAPP_DETAILS_MAX + 1));
     expect(text).toContain('the rest is in your dashboard');
     expect(text).not.toMatch(/[\u2013\u2014]/);
+  });
+});
+
+describe('referralWhatsappText', () => {
+  it('greets the contractor by name and asks them to forward the image', () => {
+    const text = referralWhatsappText('Fizmo Aluminium & Glass');
+    expect(text.startsWith('Hi Fizmo Aluminium & Glass,')).toBe(true);
+    expect(text).toContain('forward them this image');
   });
 });

@@ -69,6 +69,16 @@ export default async function AdminPage() {
           </Link>
 
           <Link
+            href="/admin/referrals"
+            className="block bg-white border border-line rounded-md p-6 hover:border-ink transition-colors"
+          >
+            <h2 className="font-display font-semibold text-lg mb-1">Referrals</h2>
+            <p className="text-stone text-sm">
+              Send verified contractors the &quot;forward this&quot; image on WhatsApp, so they pass (kalm) on.
+            </p>
+          </Link>
+
+          <Link
             href="/admin/developers"
             className="block bg-white border border-line rounded-md p-6 hover:border-ink transition-colors"
           >

@@ -84,3 +84,18 @@ export function quoteRequestWhatsappText(input: QuoteWhatsappInput): string {
     `Open your dashboard for the developer's contact details and to reply: ${input.dashboardUrl}`,
   ].join('\n\n');
 }
+
+// The message for Admin > Referrals (8 Dec 2026): sent with the "forward this"
+// image (public/referral/referral-forward.png) to each verified contractor,
+// asking them to pass it on. The QR on the image opens a WhatsApp chat with
+// (kalm) with a message already typed, so nothing here links to the site.
+export const REFERRAL_IMAGE_PATH = '/referral/referral-forward.png';
+
+export function referralWhatsappText(name: string): string {
+  return [
+    `Hi ${name}, Moiz here from (kalm). Your listing is live, thank you!`,
+    "One request: if you know good contractors you've worked with, please forward them this image. When they scan the QR, it opens a WhatsApp chat with us and a message ready to send.",
+    'We especially need: lifts, STP/WTP, landscaping, railings, consultancy, plumbing, fire safety and HVAC.',
+    'Thank you!',
+  ].join('\n\n');
+}
