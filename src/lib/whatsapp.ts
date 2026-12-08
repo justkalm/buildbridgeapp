@@ -93,9 +93,8 @@ export const REFERRAL_IMAGE_PATH = '/referral/referral-forward.png';
 
 export function referralWhatsappText(name: string): string {
   return [
-    `Hi ${name}, Moiz here from (kalm). Your listing is live, thank you!`,
+    `Hi ${name}, messaging from (kalm). Your listing is live, thank you!`,
     "One request: if you know good contractors you've worked with, please forward them this image. When they scan the QR, it opens a WhatsApp chat with us and a message ready to send.",
-    'We especially need: lifts, STP/WTP, landscaping, railings, consultancy, plumbing, fire safety and HVAC.',
     'Thank you!',
   ].join('\n\n');
 }

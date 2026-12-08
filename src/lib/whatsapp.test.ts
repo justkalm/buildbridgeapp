@@ -80,7 +80,7 @@ describe('quoteRequestWhatsappText', () => {
 describe('referralWhatsappText', () => {
   it('greets the contractor by name and asks them to forward the image', () => {
     const text = referralWhatsappText('Fizmo Aluminium & Glass');
-    expect(text.startsWith('Hi Fizmo Aluminium & Glass,')).toBe(true);
+    expect(text.startsWith('Hi Fizmo Aluminium & Glass, messaging from (kalm).')).toBe(true);
     expect(text).toContain('forward them this image');
   });
 });
