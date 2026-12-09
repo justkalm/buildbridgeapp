@@ -68,7 +68,7 @@ export function profileSummary(c: SummaryInput): string[] {
 
   if (c.verified) {
     out.push(
-      'Like every Verified contractor on (kalm), their GSTIN has been checked on the GST portal and our team has spoken with them directly.'
+      "Like every Verified contractor on (kalm), their GSTIN has been checked on the GST portal, and our team has spoken with them and with developers they've worked with."
     );
   }
   return out;

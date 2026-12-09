@@ -216,8 +216,9 @@ export default async function TradePage({ params }: PageProps<'/trades/[trade]'>
             <div className="max-w-[760px]">
             <h2 className="font-logo text-2xl text-ink mb-4">What Verified means</h2>
             <p className="text-[15.5px] leading-relaxed text-stone mb-3">
-              Before a contractor is marked Verified, our team checks their GSTIN on the GST portal and
-              speaks with them directly, by phone or in person. Until both are done, they stay Pending
+              Before a contractor is marked Verified, our team checks their GSTIN on the GST portal,
+              speaks with them directly, by phone or in person, and speaks with developers they&apos;ve
+              worked with. Until all three are done, they stay Pending
               and aren&apos;t listed here.
             </p>
             </div>

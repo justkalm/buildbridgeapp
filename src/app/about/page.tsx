@@ -58,7 +58,7 @@ export default function AboutPage() {
           </h1>
           <p className="text-[17px] leading-relaxed text-stone max-w-[480px] mx-auto">
             (kalm) exists to make finding a contractor as straightforward as it should&apos;ve
-            always been: contractors whose GSTIN we check and whom we speak to directly, project history with photos, timelines and sizes, and no middleman on the deal.
+            always been: contractors whose GSTIN we check, whom we speak to directly, and whose past developers we speak to, project history with photos, timelines and sizes, and no middleman on the deal.
           </p>
         </div>
       </header>
