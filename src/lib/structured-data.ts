@@ -98,3 +98,21 @@ export function breadcrumbLd(items: { name: string; path: string }[]) {
     })),
   };
 }
+
+// A written guide (/guides/<slug>), published by (kalm) itself.
+export function articleLd(g: { slug: string; title: string; description: string; published: string; updated: string }) {
+  const url = `${SITE_URL}/guides/${g.slug}`;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: g.title,
+    description: g.description,
+    datePublished: g.published,
+    dateModified: g.updated,
+    url,
+    mainEntityOfPage: url,
+    image: `${SITE_URL}/opengraph-image`,
+    author: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
+    publisher: { '@id': ORG_ID },
+  };
+}

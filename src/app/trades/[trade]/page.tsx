@@ -23,6 +23,7 @@ import { formatLocation } from '@/lib/location';
 import { breadcrumbLd } from '@/lib/structured-data';
 import { contractorsInTrade, tradeCounts } from '@/lib/trade-pages';
 import { tradeGuide } from '@/lib/trade-guides';
+import { guidesForTrade } from '@/lib/guides';
 import { specialityLabel, tradeFromSlug, tradeOf, tradeSlug } from '@/lib/trade-types';
 import { NEVER_INDEX } from '@/lib/site';
 
@@ -72,6 +73,7 @@ export default async function TradePage({ params }: PageProps<'/trades/[trade]'>
   const guide = tradeGuide(slug);
   const others = (await tradeCounts()).filter((t) => t.trade !== def.trade && t.count > 0);
   const lower = def.trade.toLowerCase();
+  const readMore = guidesForTrade(def.trade);
 
   return (
     <>
@@ -207,6 +209,23 @@ export default async function TradePage({ params }: PageProps<'/trades/[trade]'>
                   ))}
                 </dl>
               </div>
+            </div>
+          </section>
+        )}
+
+        {readMore.length > 0 && (
+          <section className="py-14 border-t border-line">
+            <div className="max-w-[1180px] mx-auto px-5 sm:px-8">
+              <h2 className="font-logo text-2xl text-ink mb-6">Guides</h2>
+              <ul className="space-y-3">
+                {readMore.map((g) => (
+                  <li key={g.slug}>
+                    <Link href={`/guides/${g.slug}`} className="text-ink underline underline-offset-2 hover:text-stone">
+                      {g.title}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </div>
           </section>
         )}

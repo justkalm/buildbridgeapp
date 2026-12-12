@@ -27,6 +27,7 @@ export default function Footer() {
             <ul className="flex flex-col gap-3">
               <li><Link href="/browse" className="text-sm hover:text-ink transition-colors">Browse Contractors</Link></li>
               <li><Link href="/trades" className="text-sm hover:text-ink transition-colors">All Trades</Link></li>
+              <li><Link href="/guides" className="text-sm hover:text-ink transition-colors">Guides</Link></li>
               {status !== 'authenticated' || role === 'developer' ? (
                 <li><Link href="/post-project" className="text-sm hover:text-ink transition-colors">Post a Project</Link></li>
               ) : null}

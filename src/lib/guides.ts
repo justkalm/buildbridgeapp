@@ -1,0 +1,260 @@
+// src/lib/guides.ts
+//
+// Written guides at /guides/<slug> (SEO, 12 Dec 2026). The trade pages rank
+// for "<trade> contractors in Mumbai"; these go after the questions people
+// search before that, e.g. "how to check a contractor" or "when to do
+// waterproofing in Mumbai", and link through to the trade pages.
+//
+// Same rules as src/lib/trade-guides.ts: practical and true, no prices, no
+// made-up figures, and nothing about what (kalm) checks beyond the three
+// checks on the homepage (GSTIN on the GST portal, speaking with the
+// contractor, speaking with developers they've worked with). Where a rule or
+// approval applies, word it as advice to check, not as legal advice.
+// To add a guide, add an entry here; the page, the /guides list, the
+// sitemap and the links from trade pages pick it up.
+
+export type GuideSection = {
+  heading: string;
+  paras?: string[];
+  list?: string[];
+  /** Trade names (as in src/lib/trade-types.ts) to link to from this section. */
+  trades?: string[];
+};
+
+export type Guide = {
+  slug: string;
+  /** The page heading and Google title. Keep under 60 characters. */
+  title: string;
+  /** Shown under the link in Google. Under 160 characters. */
+  description: string;
+  published: string; // YYYY-MM-DD
+  updated: string; // YYYY-MM-DD
+  intro: string;
+  sections: GuideSection[];
+  /** Trade pages this guide belongs to: linked at the end, and listed on those trade pages. */
+  relatedTrades: string[];
+};
+
+export const GUIDES: Guide[] = [
+  {
+    slug: 'how-to-check-a-contractor-in-mumbai',
+    title: 'How to check a contractor before you hire in Mumbai',
+    description:
+      'Three checks to run before you hire a contractor in Mumbai: their GSTIN, a direct conversation, and a call to developers they have worked with.',
+    published: '2026-12-12',
+    updated: '2026-12-12',
+    intro:
+      "Most contractor problems start before the work does: a name picked from a WhatsApp forward, an advance paid on a handshake, a scope nobody wrote down. A few hours of checking up front can save months of trouble. These are the checks our team runs before a contractor is marked Verified on (kalm), and you can run every one of them yourself.",
+    sections: [
+      {
+        heading: '1. Check their GSTIN on the GST portal',
+        paras: [
+          'Ask for their GSTIN (GST number). On the GST portal, services.gst.gov.in, use Search Taxpayer to look it up. You don\'t need to log in.',
+        ],
+        list: [
+          'The legal name or trade name matches the business you are talking to.',
+          'The status is Active.',
+          'The principal place of business matches what they told you.',
+        ],
+      },
+      {
+        heading: '',
+        paras: [
+          'A small contractor may not be registered for GST. That is not automatically a problem, but the other checks matter more, and you may not be able to claim input tax credit on their bills. Ask your CA if that matters for your project.',
+        ],
+      },
+      {
+        heading: '2. Speak with them directly',
+        paras: [
+          'Call or meet the owner, or the person who will actually run your site, not only a salesperson or a middleman. Useful questions:',
+        ],
+        list: [
+          'Who will supervise the site day to day?',
+          'Is the labour your own, or subcontracted?',
+          'Which other sites are you running right now?',
+          'How do you plan around the monsoon?',
+        ],
+      },
+      {
+        heading: "3. Speak with developers they've worked with",
+        paras: [
+          'Ask for one or two developers or housing societies they have worked for recently, and call them. A contractor who won\'t share a single past client has given you an answer.',
+        ],
+        list: [
+          'Did they finish on time? If not, why not?',
+          'Did the final bill match the quote?',
+          'How did they deal with problems and defects after handover?',
+          'Would you hire them again?',
+        ],
+      },
+      {
+        heading: '4. See finished work',
+        paras: [
+          'Photos are a start. A finished site you can visit is better, ideally one close in size and type to yours.',
+        ],
+      },
+      {
+        heading: '5. Put it in writing',
+        paras: ['Before you pay anything, get these in writing:'],
+        list: [
+          'Scope of work, including materials or brands, and what is excluded.',
+          'Payments tied to stages of work, not a large advance up front.',
+          'A timeline, and what happens if it slips.',
+          'What the guarantee covers, for how long, and what would void it.',
+        ],
+      },
+      {
+        heading: 'Warning signs',
+        list: [
+          'Pressure to pay a large advance before work starts.',
+          'No written quote, or a quote far below everyone else with no explanation.',
+          "Won't share past clients or finished sites.",
+          "A GSTIN that isn't Active, or a name that doesn't match.",
+        ],
+      },
+      {
+        heading: 'How (kalm) helps',
+        paras: [
+          'On (kalm), a contractor is marked Verified only after our team has checked their GSTIN on the GST portal, spoken with them directly, and spoken with developers they have worked with. Until all three are done they stay Pending. You will still want to see their work for yourself and put the job in writing.',
+        ],
+      },
+    ],
+    relatedTrades: [],
+  },
+  {
+    slug: 'waterproofing-in-mumbai-when-to-book',
+    title: 'Waterproofing in Mumbai: when to book it, what to ask',
+    description:
+      'Planning terrace, basement or bathroom waterproofing in Mumbai? When to do it before the monsoon, the main systems, and four questions to ask a contractor.',
+    published: '2026-12-12',
+    updated: '2026-12-12',
+    intro:
+      'Most leaks in Mumbai show up in the monsoon, but the work that stops them has to happen months earlier. Here is how to plan it.',
+    sections: [
+      {
+        heading: 'When to book',
+        paras: [
+          'The monsoon usually runs from June to September. Waterproofing needs dry surfaces and time to test the work, so the useful window is roughly October to May.',
+          'Good contractors often fill up from around February, as everyone tries to finish before the rains, and work rushed through in May is where many leaks start. Booking in winter gives you a better choice of contractors and time to do the job properly.',
+        ],
+      },
+      {
+        heading: 'The main systems',
+        paras: [
+          'No single product suits every surface. These are the common systems, and they are not interchangeable:',
+        ],
+        list: [
+          'Membranes (bituminous or synthetic sheets), often used on terraces and podiums.',
+          'Crystalline treatments, which work within the concrete, often used for basements and water tanks.',
+          'Polyurethane (PU) coatings, often used on exposed terraces.',
+          'Cementitious coatings, often used in toilets, balconies and other wet areas.',
+        ],
+      },
+      {
+        heading: '',
+        paras: ['A good contractor recommends a system for your surface and can explain why that one.'],
+      },
+      {
+        heading: 'Four questions to ask any waterproofing contractor',
+        list: [
+          'Which system do you recommend here, and why that one?',
+          'How do you treat joints, pipe openings and the corners where floor meets wall?',
+          'Will you do a ponding test, and how long will it run?',
+          'What exactly does your guarantee cover, and is it in writing?',
+        ],
+      },
+      {
+        heading: 'Why the ponding test matters',
+        paras: [
+          'On flat areas like terraces and bathrooms, a ponding test holds water on the treated surface for a set time, often a day or more, before tiles or protection go on top. It shows a leak while it is still cheap to fix.',
+        ],
+      },
+      {
+        heading: 'Get the guarantee in writing',
+        paras: [
+          'Ask whether it covers materials, labour or both, for how many years, and what would void it, such as later drilling or tiling by someone else. If the answers are vague, keep looking.',
+        ],
+      },
+    ],
+    relatedTrades: ['Waterproofing & Roofing'],
+  },
+  {
+    slug: 'contractors-for-redevelopment-in-mumbai',
+    title: 'Redevelopment in Mumbai: which contractors, and when',
+    description:
+      'The trades a Mumbai redevelopment project needs, in the order they usually come on site, from demolition and piling to lifts, painting and amenities.',
+    published: '2026-12-12',
+    updated: '2026-12-12',
+    intro:
+      'A redevelopment project brings dozens of contractors onto one plot over several years. Knowing who comes when lets you line up the next one before the last one finishes. Every project is different; this is the usual order.',
+    sections: [
+      {
+        heading: '1. Clearing and preparing the site',
+        paras: [
+          'Demolition of the old building, then excavation, piling, shoring and dewatering. On tight plots with neighbours close by, this needs careful planning and monitoring.',
+        ],
+        trades: ['Site & Groundworks'],
+      },
+      {
+        heading: '2. The structure',
+        paras: [
+          'Foundations, columns, slabs and walls. Many Mumbai towers use aluminium (Mivan) formwork. Steel structures, canopies and sheds come in where the design needs them.',
+        ],
+        trades: ['Civil & RCC', 'Structural Steel & Fabrication'],
+      },
+      {
+        heading: '3. Services, while the structure rises',
+        paras: [
+          'Conduits, pipes, sleeves and ducts go in floor by floor, before plaster and flooring close everything up. Getting these trades in early avoids breaking finished work later.',
+        ],
+        trades: ['Electrical', 'Plumbing & Sanitation', 'Fire & Life Safety', 'HVAC & Ventilation'],
+      },
+      {
+        heading: '4. Keeping the water out',
+        paras: [
+          'Basement, podium, terrace and wet-area waterproofing, then the facade, windows and doors. Waterproofing should be finished and tested before flooring goes on top of it.',
+        ],
+        trades: ['Waterproofing & Roofing', 'Facade & Glazing', 'Doors & Windows'],
+      },
+      {
+        heading: '5. Finishes',
+        paras: ['False ceilings and partitions, flooring and tiling, painting, then railings and signage.'],
+        trades: ['Ceilings, Partitions & Interiors', 'Flooring & Tiling', 'Painting & Coatings', 'Metalwork, Railings & Signage'],
+      },
+      {
+        heading: '6. Systems, outside works and handover',
+        paras: [
+          'Lifts and car parking systems, security and building automation, water and sewage treatment, then roads, drains, landscaping and amenities. Approvals such as the fire NOC and lift licences depend on this work being done to the rules, so ask each contractor about their experience with them.',
+        ],
+        trades: [
+          'Lifts & Parking Systems',
+          'ELV, Security & Automation',
+          'Utilities & Treatment',
+          'External Development',
+          'Landscape & Irrigation',
+          'Amenities',
+        ],
+      },
+      {
+        heading: 'Line up the next trade early',
+        paras: [
+          'Good contractors are booked ahead. Start talking to the next trade well before the current one finishes, and check that each one knows what the trade before and after them needs.',
+        ],
+      },
+    ],
+    relatedTrades: ['Site & Groundworks', 'Civil & RCC'],
+  },
+];
+
+const BY_SLUG = new Map(GUIDES.map((g) => [g.slug, g]));
+
+export function guideBySlug(slug: string): Guide | null {
+  return BY_SLUG.get(slug) ?? null;
+}
+
+/** Guides that list this trade (by name) in relatedTrades or in a section. */
+export function guidesForTrade(trade: string): Guide[] {
+  return GUIDES.filter(
+    (g) => g.relatedTrades.includes(trade) || g.sections.some((s) => s.trades?.includes(trade)),
+  );
+}
