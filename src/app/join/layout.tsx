@@ -6,7 +6,7 @@ import { NEVER_INDEX } from '@/lib/site';
 
 export const metadata: Metadata = {
   title: 'Join (kalm)',
-  description: 'Send us your business details and project photos, and we will set up your (kalm) listing.',
+  description: 'Send us your portfolio or your business details, and we will set up your (kalm) listing.',
   robots: NEVER_INDEX,
 };
 

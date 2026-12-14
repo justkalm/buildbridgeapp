@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { JOIN_MAX_PROJECTS, JOIN_MIN_PROJECTS, joinFormSchema, readJoinProjects } from './join-form';
+import {
+  isPortfolioPath,
+  JOIN_MAX_PROJECTS,
+  JOIN_MIN_PROJECTS,
+  joinFormSchema,
+  joinPortfolioSchema,
+  readJoinProjects,
+  readPortfolioUrl,
+  storedPortfolio,
+} from './join-form';
 
 const BLOB = 'https://abc123.public.blob.vercel-storage.com/join/photo-x.jpg';
 const BLOB2 = 'https://abc123.public.blob.vercel-storage.com/join/photo-y.jpg';
@@ -98,5 +107,43 @@ describe('readJoinProjects', () => {
     expect(readJoinProjects([{ name: 'A', imageUrls: [] }])).toEqual([{ name: 'A', imageUrls: [] }]);
     expect(readJoinProjects('nonsense')).toEqual([]);
     expect(readJoinProjects(null)).toEqual([]);
+  });
+});
+
+const PDF_PATH = 'join/portfolio-0f8fad5b-d9cb-469f-a165-70867728950e.pdf';
+const PDF = `https://abc123.public.blob.vercel-storage.com/${PDF_PATH}`;
+
+describe('joinPortfolioSchema', () => {
+  const short = { businessName: 'Test Builders', phone: '98000 00000', portfolioUrl: PDF, consent: true };
+
+  it('needs only a name, a phone, the PDF and consent', () => {
+    const r = joinPortfolioSchema.safeParse(short);
+    expect(r.success).toBe(true);
+    if (r.success) expect(r.data.email).toBe('');
+    expect(joinPortfolioSchema.safeParse({ ...short, email: 'a@example.com' }).success).toBe(true);
+    expect(joinPortfolioSchema.safeParse({ ...short, email: 'nope' }).success).toBe(false);
+    expect(joinPortfolioSchema.safeParse({ ...short, phone: '123' }).success).toBe(false);
+    expect(joinPortfolioSchema.safeParse({ ...short, portfolioUrl: undefined }).success).toBe(false);
+    expect(joinPortfolioSchema.safeParse({ ...short, consent: false }).success).toBe(false);
+  });
+  it('refuses files that did not come from our own upload', () => {
+    for (const portfolioUrl of [BLOB, `https://example.com/${PDF_PATH}`, 'javascript:alert(1)', `${PDF}.html`]) {
+      expect(joinPortfolioSchema.safeParse({ ...short, portfolioUrl }).success).toBe(false);
+    }
+  });
+});
+
+describe('portfolio storage', () => {
+  it('only allows the exact file name the page asks for', () => {
+    expect(isPortfolioPath(PDF_PATH)).toBe(true);
+    expect(isPortfolioPath('join/portfolio-1.pdf')).toBe(false);
+    expect(isPortfolioPath(`logos/../${PDF_PATH}`)).toBe(false);
+  });
+  it('reads a stored PDF back, and never mixes it up with projects', () => {
+    expect(readPortfolioUrl(storedPortfolio(PDF))).toBe(PDF);
+    expect(readJoinProjects(storedPortfolio(PDF))).toEqual([]);
+    expect(readPortfolioUrl([{ name: 'Tower A', imageUrls: [BLOB] }])).toBeNull();
+    expect(readPortfolioUrl({ portfolioUrl: 'https://example.com/x.pdf' })).toBeNull();
+    expect(readPortfolioUrl(null)).toBeNull();
   });
 });

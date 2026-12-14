@@ -3,7 +3,7 @@
 // One contractor onboarding form (from /join). Admin only.
 //   GET   - the form, used to prefill "Add a Contractor".
 //   PATCH - change its status (NEW, ADDED, REJECTED) and/or the admin note.
-//   DELETE - remove the form for good, with its logo and photos on Blob
+//   DELETE - remove the form for good, with its logo, photos and PDF on Blob
 //            (for spam, or when a contractor asks us to delete their
 //            details). Only files in the join/ folder are deleted, and
 //            never one a listing still uses: "Add as contractor" copies the
@@ -16,7 +16,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { isAdminAuthenticated } from '@/lib/admin-auth';
 import { prisma } from '@/lib/prisma';
-import { readJoinProjects } from '@/lib/join-form';
+import { readJoinProjects, readPortfolioUrl } from '@/lib/join-form';
 import { rejectCrossOrigin } from '@/lib/same-origin';
 import { del } from '@vercel/blob';
 
@@ -27,7 +27,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const { id } = await params;
   const row = await prisma.contractorApplication.findUnique({ where: { id } });
   if (!row) return NextResponse.json({ error: 'Not found' }, { status: 404 });
-  return NextResponse.json({ ...row, projects: readJoinProjects(row.projects) });
+  return NextResponse.json({
+    ...row,
+    projects: readJoinProjects(row.projects),
+    portfolioUrl: readPortfolioUrl(row.projects),
+  });
 }
 
 const patchSchema = z
@@ -80,7 +84,11 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
   const row = await prisma.contractorApplication.findUnique({ where: { id } });
   if (!row) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
-  const urls = [row.logoUrl, ...readJoinProjects(row.projects).flatMap((p) => p.imageUrls)].filter(
+  const urls = [
+    row.logoUrl,
+    readPortfolioUrl(row.projects),
+    ...readJoinProjects(row.projects).flatMap((p) => p.imageUrls),
+  ].filter(
     (u): u is string => {
       if (!u) return false;
       try {
@@ -110,7 +118,7 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
       await del(toDelete);
     } catch (err) {
       console.error('Failed to delete join form files from Vercel Blob:', err);
-      return NextResponse.json({ error: 'Could not delete the photos. Please try again.' }, { status: 500 });
+      return NextResponse.json({ error: 'Could not delete the files. Please try again.' }, { status: 500 });
     }
   }
 

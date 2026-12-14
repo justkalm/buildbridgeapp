@@ -27,6 +27,27 @@ export const JOIN_MIN_PHOTOS_PER_PROJECT = 1;
 export const JOIN_MAX_PHOTOS_PER_PROJECT = 6;
 export const JOIN_MAX_BIO = 1000;
 
+// The short way in (14 Dec 2026): contractors found the full form too much
+// work, so they can send a PDF of their portfolio with just a name and a
+// phone number, and the team makes the listing from it. The PDF goes
+// straight from the phone to Vercel Blob (/api/join/portfolio/upload only
+// hands out permission), because Vercel refuses request bodies over 4.5MB.
+export const JOIN_MAX_PORTFOLIO_MB = 30;
+export const JOIN_MAX_PORTFOLIO_BYTES = JOIN_MAX_PORTFOLIO_MB * 1024 * 1024;
+
+// The exact file name the page asks to upload to. The random UUID keeps the
+// public address unguessable, and one permission covers one file only.
+const PORTFOLIO_PATH =
+  /^join\/portfolio-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.pdf$/;
+
+export function isPortfolioPath(pathname: string): boolean {
+  return PORTFOLIO_PATH.test(pathname);
+}
+
+function isPortfolioUrl(url: string): boolean {
+  return isOwnBlobImageUrl(url) && isPortfolioPath(new URL(url).pathname.slice(1));
+}
+
 // A GSTIN is 15 letters and digits (2-digit state code, PAN, entity number,
 // "Z", check character). We only check the shape here, to catch typing
 // slips; admin still checks it on the GST portal before verifying.
@@ -81,15 +102,30 @@ export const joinProjectSchema = z.object({
 
 export type JoinProject = z.infer<typeof joinProjectSchema>;
 
+const businessNameField = z.string().trim().min(1, 'Business name is required').max(200);
+const phoneField = z
+  .string()
+  .trim()
+  .max(20)
+  .refine((v) => PHONE_CHARS.test(v) && digitCount(v) >= 10 && digitCount(v) <= 15, {
+    message: 'Enter a valid phone number, for example +91 98200 12345',
+  });
+
+// The short form: everything else is read from the PDF, or asked on WhatsApp.
+export const joinPortfolioSchema = z.object({
+  businessName: businessNameField,
+  phone: phoneField,
+  email: z.union([z.literal(''), z.string().trim().email('Enter a valid email address').max(320)]).default(''),
+  portfolioUrl: z
+    .string({ message: 'Please add your portfolio PDF' })
+    .max(1000)
+    .refine(isPortfolioUrl, { message: 'Please upload your PDF again.' }),
+  consent: z.literal(true, { message: 'Please tick the box to let us use these details' }),
+});
+
 export const joinFormSchema = z.object({
-  businessName: z.string().trim().min(1, 'Business name is required').max(200),
-  phone: z
-    .string()
-    .trim()
-    .max(20)
-    .refine((v) => PHONE_CHARS.test(v) && digitCount(v) >= 10 && digitCount(v) <= 15, {
-      message: 'Enter a valid phone number, for example +91 98200 12345',
-    }),
+  businessName: businessNameField,
+  phone: phoneField,
   email: z.string().trim().email('Enter a valid email address').max(320),
   area: z.string().trim().min(1, 'Area is required').max(100).transform(normalizeLocation),
   // Required (owner, 17 Oct 2026). 30 characters is about one real sentence.
@@ -137,6 +173,20 @@ const storedProjectSchema = z.object({
 
 /** Reads the stored projects JSON back safely (odd rows become []). */
 export function readJoinProjects(value: unknown): z.infer<typeof storedProjectSchema>[] {
+  if (readPortfolioUrl(value)) return [];
   const parsed = z.array(storedProjectSchema).safeParse(value);
   return parsed.success ? parsed.data : [];
+}
+
+// A portfolio application has no projects yet, so its PDF address is kept in
+// the same JSON column as { portfolioUrl } instead of a list. That way it
+// needed no database change. Always read it through these two functions.
+export function storedPortfolio(portfolioUrl: string) {
+  return { portfolioUrl };
+}
+
+/** The portfolio PDF's address, or null for an application made with the full form. */
+export function readPortfolioUrl(value: unknown): string | null {
+  const parsed = z.object({ portfolioUrl: z.string().refine(isPortfolioUrl) }).safeParse(value);
+  return parsed.success ? parsed.data.portfolioUrl : null;
 }

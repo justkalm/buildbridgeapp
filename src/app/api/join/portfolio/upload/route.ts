@@ -1,0 +1,61 @@
+// src/app/api/join/portfolio/upload/route.ts
+//
+// Gives the /join page permission to upload ONE portfolio PDF straight to
+// Vercel Blob (14 Dec 2026). The file itself never passes through here:
+// Vercel refuses request bodies over 4.5MB and portfolios are often bigger.
+//
+// Nobody is signed in, so the permission is kept narrow: one exact file name
+// (random, and it can't be overwritten), PDF only, 30MB at most, gone after
+// 15 minutes. And there are few of them, since each one can cost 30MB of
+// storage: 10 an hour per IP, 30 a day across the whole site.
+
+import { NextRequest, NextResponse } from 'next/server';
+import { handleUpload, type HandleUploadBody } from '@vercel/blob/client';
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
+import { isSameOrigin } from '@/lib/same-origin';
+import { isPortfolioPath, JOIN_MAX_PORTFOLIO_BYTES } from '@/lib/join-form';
+
+const HOUR = 60 * 60 * 1000;
+
+export async function POST(req: NextRequest) {
+  if (!isSameOrigin(req)) {
+    return NextResponse.json({ error: 'Not allowed' }, { status: 403 });
+  }
+
+  let body: HandleUploadBody;
+  try {
+    body = (await req.json()) as HandleUploadBody;
+  } catch {
+    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
+  }
+  // We never ask Blob to call us back, so this is the only valid request.
+  if (body?.type !== 'blob.generate-client-token' || !isPortfolioPath(String(body.payload?.pathname))) {
+    return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
+  }
+
+  const ip = getClientIp(req);
+  if (
+    !(await checkRateLimit(`join-portfolio-upload:${ip}`, { maxAttempts: 10, windowMs: HOUR })) ||
+    !(await checkRateLimit('join-portfolio-upload:all', { maxAttempts: 30, windowMs: 24 * HOUR }))
+  ) {
+    return NextResponse.json({ error: 'Too many uploads. Please try again later.' }, { status: 429 });
+  }
+
+  try {
+    const result = await handleUpload({
+      body,
+      request: req,
+      onBeforeGenerateToken: async () => ({
+        allowedContentTypes: ['application/pdf'],
+        maximumSizeInBytes: JOIN_MAX_PORTFOLIO_BYTES,
+        addRandomSuffix: false,
+        allowOverwrite: false,
+        validUntil: Date.now() + HOUR / 4,
+      }),
+    });
+    return NextResponse.json(result);
+  } catch (err) {
+    console.error('Failed to allow a portfolio upload:', err);
+    return NextResponse.json({ error: 'Upload failed. Please try again.' }, { status: 500 });
+  }
+}

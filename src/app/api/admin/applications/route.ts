@@ -7,7 +7,7 @@
 import { NextResponse } from 'next/server';
 import { isAdminAuthenticated } from '@/lib/admin-auth';
 import { prisma } from '@/lib/prisma';
-import { readJoinProjects } from '@/lib/join-form';
+import { readJoinProjects, readPortfolioUrl } from '@/lib/join-form';
 
 export async function GET() {
   if (!(await isAdminAuthenticated())) {
@@ -19,5 +19,5 @@ export async function GET() {
     take: 500,
   });
 
-  return NextResponse.json(rows.map((r) => ({ ...r, projects: readJoinProjects(r.projects) })));
+  return NextResponse.json(rows.map((r) => ({ ...r, projects: readJoinProjects(r.projects), portfolioUrl: readPortfolioUrl(r.projects) })));
 }

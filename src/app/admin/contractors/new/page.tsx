@@ -71,6 +71,7 @@ export default function NewContractorPage() {
     businessName: string;
     gstNumber: string | null;
     hasInsurance: boolean;
+    portfolioUrl: string | null;
   } | null>(null);
 
   // True while a ?from= form is loading, so the prefill can't overwrite
@@ -99,6 +100,7 @@ export default function NewContractorPage() {
           licenceNumber: string | null;
           hasInsurance: boolean;
           projects: { name: string; developerName?: string; builtUpAreaSqft?: number; imageUrls: string[] }[];
+          portfolioUrl: string | null;
         }) => {
           setName(a.businessName);
           setPhone(a.phone);
@@ -120,7 +122,13 @@ export default function NewContractorPage() {
               imageUrls: p.imageUrls,
             }))
           );
-          setFromApplication({ id: a.id, businessName: a.businessName, gstNumber: a.gstNumber, hasInsurance: a.hasInsurance });
+          setFromApplication({
+            id: a.id,
+            businessName: a.businessName,
+            gstNumber: a.gstNumber,
+            hasInsurance: a.hasInsurance,
+            portfolioUrl: a.portfolioUrl,
+          });
         }
       )
       .catch(() => setError('Could not load that join form. Your admin session may have expired.'))
@@ -296,7 +304,16 @@ export default function NewContractorPage() {
           Only set status to Verified once the GSTIN is checked and you have spoken with them directly. A licence number is optional.
         </p>
 
-        {fromApplication && (
+        {fromApplication?.portfolioUrl && (
+          <div className="bg-white border border-line text-sm rounded-md p-3.5 mb-5">
+            <span className="font-medium">{fromApplication.businessName}</span> sent a portfolio PDF, so only the name,
+            phone and email are filled in.{' '}
+            <a href={fromApplication.portfolioUrl} target="_blank" rel="noopener noreferrer"
+              className="font-medium underline underline-offset-2">Open the PDF</a>{' '}
+            and fill in the rest from it.
+          </div>
+        )}
+        {fromApplication && !fromApplication.portfolioUrl && (
           <div className="bg-white border border-line text-sm rounded-md p-3.5 mb-5">
             Filled in from the join form of <span className="font-medium">{fromApplication.businessName}</span>.
             Check every field before saving.

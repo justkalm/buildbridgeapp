@@ -809,6 +809,10 @@ model SavedProject {
 // show admin and to prefill the new-contractor form. Shape (checked by
 // src/lib/join-form.ts on the way in):
 //   [{ name: string, developerName?: string, imageUrls: string[] }]
+// or, when they sent a portfolio PDF instead of the full form (14 Dec 2026):
+//   { portfolioUrl: string }
+// Such a row has no area (''), no trades, and hasInsurance false only because
+// the column needs a value: it was not asked. email can be '' too.
 // Logo and photo URLs are Vercel Blob URLs from /api/join/upload. They are
 // public URLs (same as every listing photo), but nobody is given them
 // until admin copies them onto a listing.

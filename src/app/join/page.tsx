@@ -1,5 +1,9 @@
 // src/app/join/page.tsx
 //
+// Two ways to join: send a portfolio PDF (src/components/JoinPortfolioForm.tsx,
+// shown first since 14 Dec 2026, because contractors found the form too much
+// work), or fill in the full form below.
+//
 // The contractor onboarding form (16 Oct 2026). No account and no password:
 // the team sends this link on WhatsApp or email, the contractor fills it in
 // on their phone, and admin turns it into a listing by hand from
@@ -25,6 +29,7 @@ import Nav from '@/components/Nav';
 import Footer from '@/components/Footer';
 import AreaPicker from '@/components/AreaPicker';
 import ImageUpload from '@/components/ImageUpload';
+import JoinPortfolioForm from '@/components/JoinPortfolioForm';
 import TradeTypePicker from '@/components/TradeTypePicker';
 import { normalizeLocation } from '@/lib/location';
 import { tradeOf } from '@/lib/trade-types';
@@ -89,6 +94,7 @@ function YesNo({
 }
 
 export default function JoinPage() {
+  const [mode, setMode] = useState<'portfolio' | 'form'>('portfolio');
   const [businessName, setBusinessName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -108,7 +114,7 @@ export default function JoinPage() {
   const [uploading, setUploading] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<'portfolio' | 'form' | null>(null);
 
   function onUploadState(isUploading: boolean) {
     setUploading((n) => Math.max(0, n + (isUploading ? 1 : -1)));
@@ -207,7 +213,7 @@ export default function JoinPage() {
         setSubmitting(false);
         return;
       }
-      setSent(true);
+      setSent('form');
       window.scrollTo({ top: 0 });
     } catch {
       setError('Something went wrong. Please check your internet and try again.');
@@ -223,8 +229,9 @@ export default function JoinPage() {
           <div className="w-full max-w-[420px] text-center">
             <h1 className="font-display font-light text-2xl mb-3">Thank you</h1>
             <p className="text-stone text-sm">
-              We have your details. Our team will check them and set up your (kalm) listing. When
-              it is ready, we will email you a link to set your password and open your dashboard.
+              {sent === 'portfolio'
+                ? 'We have your portfolio. Our team will make your (kalm) listing from it, and message you if we need anything else, like your GST number. When it is ready, we will send you a link to set your password and open your dashboard.'
+                : 'We have your details. Our team will check them and set up your (kalm) listing. When it is ready, we will email you a link to set your password and open your dashboard.'}
             </p>
           </div>
         </main>
@@ -239,12 +246,37 @@ export default function JoinPage() {
       <main className="flex-1 flex justify-center px-4 sm:px-6 py-12">
         <div className="w-full max-w-[520px]">
           <h1 className="font-display font-light text-3xl mb-2">Join (kalm)</h1>
-          <p className="text-stone text-sm mb-8">
-            Tell us about your business and the projects you have done. Our team will check the
-            details and set up your listing for you. No account or password needed.
+          <p className="text-stone text-sm mb-6">
+            {mode === 'portfolio'
+              ? 'Send us your portfolio and we will make your listing for you. It takes a minute. No account or password needed.'
+              : 'Tell us about your business and the projects you have done. Our team will check the details and set up your listing for you. No account or password needed.'}
           </p>
 
-          <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+          <div role="group" aria-label="How would you like to join?"
+            className="grid grid-cols-2 gap-1 p-1 mb-8 border border-line rounded-full bg-paper-dim">
+            {([['portfolio', 'Send a PDF'], ['form', 'Fill in the form']] as const).map(([key, label]) => (
+              <button key={key} type="button" aria-pressed={mode === key} onClick={() => setMode(key)}
+                className={`text-sm font-medium py-2 rounded-full ${
+                  mode === key ? 'bg-ink text-paper' : 'text-stone hover:text-ink'
+                }`}>
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {/* Both stay on the page, one hidden, so switching never loses a photo or PDF. */}
+          <div hidden={mode !== 'portfolio'}>
+            <JoinPortfolioForm inputClass={inputClass}
+              businessName={businessName} onBusinessName={setBusinessName}
+              phone={phone} onPhone={setPhone} email={email} onEmail={setEmail}
+              onSent={() => {
+                setSent('portfolio');
+                window.scrollTo({ top: 0 });
+              }} />
+          </div>
+
+          <form onSubmit={handleSubmit} hidden={mode !== 'form'}
+            className={mode === 'form' ? 'flex flex-col gap-6' : undefined}>
             <fieldset className="flex flex-col gap-4">
               <legend className="font-display text-base mb-3">Your business</legend>
               <div>

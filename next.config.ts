@@ -11,13 +11,17 @@ const OLD_HOST = "kalm-gold.vercel.app";
 // low-risk-of-breakage headers; none of them restrict anything the app
 // currently does.
 const isDev = process.env.NODE_ENV === 'development';
+// Where the /join page sends a portfolio PDF (straight to Vercel Blob). It is
+// on every public page, not just /join, because a visitor who clicks through
+// from another page keeps that first page's policy.
+const BLOB_UPLOAD_API = 'https://vercel.com/api/blob/';
 const PUBLIC_CSP = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data: blob: https:",
-  "connect-src 'self'",
+  `connect-src 'self' ${BLOB_UPLOAD_API}`,
   "worker-src 'self'",
   "manifest-src 'self'",
   "object-src 'none'",

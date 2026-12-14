@@ -37,6 +37,7 @@ type ApplicationRow = {
     siteVisitPossible?: boolean;
     imageUrls: string[];
   }[];
+  portfolioUrl: string | null; // they sent a PDF instead of the full form
   status: Status;
   adminNote: string | null;
   createdAt: string;
@@ -147,7 +148,7 @@ export default function AdminApplicationsPage() {
                   <div className="min-w-0">
                     <h2 className="font-display font-semibold text-lg truncate">{r.businessName}</h2>
                     <p className="text-xs text-stone">
-                      {r.area}, sent {new Date(r.createdAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
+                      {r.portfolioUrl ? 'Portfolio PDF' : r.area}, sent {new Date(r.createdAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
                     </p>
                   </div>
                 </div>
@@ -158,13 +159,30 @@ export default function AdminApplicationsPage() {
 
               <dl className="grid grid-cols-[110px_1fr] gap-x-3 gap-y-1.5 text-sm mb-3">
                 <dt className="text-stone">Phone</dt><dd>{r.phone}</dd>
-                <dt className="text-stone">Email</dt><dd className="break-all">{r.email}</dd>
-                <dt className="text-stone">GST</dt><dd>{r.gstNumber ?? 'Not given'}</dd>
-                <dt className="text-stone">Licence</dt><dd>{r.licenceNumber ?? 'Not given'}</dd>
-                <dt className="text-stone">Insurance</dt><dd>{r.hasInsurance ? 'Yes (ask for the cover amount)' : 'No'}</dd>
-                <dt className="text-stone">Specialities</dt>
-                <dd>{r.tradeTypes.map(specialityLabel).join(', ')}</dd>
+                <dt className="text-stone">Email</dt><dd className="break-all">{r.email || 'Not given'}</dd>
+                {!r.portfolioUrl && (
+                  <>
+                    <dt className="text-stone">GST</dt><dd>{r.gstNumber ?? 'Not given'}</dd>
+                    <dt className="text-stone">Licence</dt><dd>{r.licenceNumber ?? 'Not given'}</dd>
+                    <dt className="text-stone">Insurance</dt><dd>{r.hasInsurance ? 'Yes (ask for the cover amount)' : 'No'}</dd>
+                    <dt className="text-stone">Specialities</dt>
+                    <dd>{r.tradeTypes.map(specialityLabel).join(', ')}</dd>
+                  </>
+                )}
               </dl>
+              {r.portfolioUrl && (
+                <div className="bg-paper-dim rounded-md p-3.5 mb-3 text-sm">
+                  <p className="mb-2.5">
+                    They sent their portfolio instead of filling in the form. Make the listing from the PDF, and
+                    ask them for anything it leaves out (GST number, area, email, insurance).
+                  </p>
+                  <div className="flex flex-wrap gap-4 font-medium">
+                    <a href={r.portfolioUrl} target="_blank" rel="noopener noreferrer"
+                      className="underline underline-offset-2">Open the PDF</a>
+                    <a href={`${r.portfolioUrl}?download=1`} className="underline underline-offset-2">Download it</a>
+                  </div>
+                </div>
+              )}
               {r.bio && <p className="text-sm text-stone whitespace-pre-wrap mb-3">{r.bio}</p>}
 
               {r.projects.length > 0 && (
@@ -234,7 +252,7 @@ export default function AdminApplicationsPage() {
               {confirmDeleteId === r.id && (
                 <div className="mt-3 bg-danger-soft border border-danger rounded-md p-3 text-sm">
                   <p className="mb-2">
-                    Delete this form and its logo and photos for good? This can&apos;t be undone.
+                    Delete this form and its {r.portfolioUrl ? 'PDF' : 'logo and photos'} for good? This can&apos;t be undone.
                     {r.status === 'ADDED' && ' Photos its listing still shows are kept.'}
                   </p>
                   <div className="flex gap-2">
