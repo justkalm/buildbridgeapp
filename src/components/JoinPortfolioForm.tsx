@@ -86,8 +86,8 @@ export default function JoinPortfolioForm({
     let finished = false;
     try {
       // Loaded only when needed, so the page itself stays light.
-      const { upload } = await import('@vercel/blob/client');
-      const blob = await upload(`join/portfolio-${crypto.randomUUID()}.pdf`, file, {
+      const { uploadPresigned } = await import('@vercel/blob/client');
+      const blob = await uploadPresigned(`join/portfolio-${crypto.randomUUID()}.pdf`, file, {
         access: 'public',
         contentType: 'application/pdf',
         handleUploadUrl: '/api/join/portfolio/upload',

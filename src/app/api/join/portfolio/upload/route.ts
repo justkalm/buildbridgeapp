@@ -8,9 +8,14 @@
 // (random, and it can't be overwritten), PDF only, 30MB at most, gone after
 // 15 minutes. And there are few of them, since each one can cost 30MB of
 // storage: 10 an hour per IP, 30 a day across the whole site.
+//
+// Uses Blob's signed URLs, not handleUpload(): that one needs a
+// BLOB_READ_WRITE_TOKEN, which the live site doesn't have (Vercel signs it in
+// to Blob by OIDC instead).
 
 import { NextRequest, NextResponse } from 'next/server';
-import { handleUpload, type HandleUploadBody } from '@vercel/blob/client';
+import { issueSignedToken } from '@vercel/blob';
+import { handleUploadPresigned, type HandleUploadPresignedBody } from '@vercel/blob/client';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 import { isSameOrigin } from '@/lib/same-origin';
 import { isPortfolioPath, JOIN_MAX_PORTFOLIO_BYTES } from '@/lib/join-form';
@@ -22,14 +27,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Not allowed' }, { status: 403 });
   }
 
-  let body: HandleUploadBody;
+  let body: HandleUploadPresignedBody;
   try {
-    body = (await req.json()) as HandleUploadBody;
+    body = (await req.json()) as HandleUploadPresignedBody;
   } catch {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
   }
   // We never ask Blob to call us back, so this is the only valid request.
-  if (body?.type !== 'blob.generate-client-token' || !isPortfolioPath(String(body.payload?.pathname))) {
+  if (body?.type !== 'blob.generate-presigned-url' || !isPortfolioPath(String(body.payload?.pathname))) {
     return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
   }
 
@@ -42,16 +47,22 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const result = await handleUpload({
+    const result = await handleUploadPresigned({
       body,
       request: req,
-      onBeforeGenerateToken: async () => ({
-        allowedContentTypes: ['application/pdf'],
-        maximumSizeInBytes: JOIN_MAX_PORTFOLIO_BYTES,
-        addRandomSuffix: false,
-        allowOverwrite: false,
-        validUntil: Date.now() + HOUR / 4,
-      }),
+      // Only for checking Blob's call-backs, which are refused above.
+      webhookPublicKey: 'not used',
+      getSignedToken: async (pathname) => {
+        const limits = {
+          allowedContentTypes: ['application/pdf'],
+          maximumSizeInBytes: JOIN_MAX_PORTFOLIO_BYTES,
+          validUntil: Date.now() + HOUR / 4,
+        };
+        return {
+          token: await issueSignedToken({ pathname, operations: ['put'], ...limits }),
+          urlOptions: { ...limits, addRandomSuffix: false, allowOverwrite: false },
+        };
+      },
     });
     return NextResponse.json(result);
   } catch (err) {
