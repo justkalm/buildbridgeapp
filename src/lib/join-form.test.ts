@@ -114,13 +114,24 @@ const PDF_PATH = 'join/portfolio-0f8fad5b-d9cb-469f-a165-70867728950e.pdf';
 const PDF = `https://abc123.public.blob.vercel-storage.com/${PDF_PATH}`;
 
 describe('joinPortfolioSchema', () => {
-  const short = { businessName: 'Test Builders', phone: '98000 00000', portfolioUrl: PDF, consent: true };
+  const short = {
+    businessName: 'Test Builders',
+    phone: '98000 00000',
+    email: 'a@example.com',
+    tradeTypes: ['Demolition'],
+    gstNumber: '27abcde1234f1z5',
+    portfolioUrl: PDF,
+    consent: true,
+  };
 
-  it('needs only a name, a phone, the PDF and consent', () => {
+  it('needs a name, phone, email, trade, GST number, the PDF and consent', () => {
     const r = joinPortfolioSchema.safeParse(short);
     expect(r.success).toBe(true);
-    if (r.success) expect(r.data.email).toBe('');
-    expect(joinPortfolioSchema.safeParse({ ...short, email: 'a@example.com' }).success).toBe(true);
+    if (r.success) expect(r.data.gstNumber).toBe('27ABCDE1234F1Z5');
+    expect(joinPortfolioSchema.safeParse({ ...short, email: '' }).success).toBe(false);
+    expect(joinPortfolioSchema.safeParse({ ...short, tradeTypes: [] }).success).toBe(false);
+    expect(joinPortfolioSchema.safeParse({ ...short, gstNumber: '' }).success).toBe(false);
+    expect(joinPortfolioSchema.safeParse({ ...short, gstNumber: '12345' }).success).toBe(false);
     expect(joinPortfolioSchema.safeParse({ ...short, email: 'nope' }).success).toBe(false);
     expect(joinPortfolioSchema.safeParse({ ...short, phone: '123' }).success).toBe(false);
     expect(joinPortfolioSchema.safeParse({ ...short, portfolioUrl: undefined }).success).toBe(false);

@@ -28,8 +28,8 @@ export const JOIN_MAX_PHOTOS_PER_PROJECT = 6;
 export const JOIN_MAX_BIO = 1000;
 
 // The short way in (14 Dec 2026): contractors found the full form too much
-// work, so they can send a PDF of their portfolio with just a name and a
-// phone number, and the team makes the listing from it. The PDF goes
+// work, so they can send a PDF of their portfolio with a few details, and the
+// team makes the listing from it. The PDF goes
 // straight from the phone to Vercel Blob (/api/join/portfolio/upload only
 // hands out permission), because Vercel refuses request bodies over 4.5MB.
 export const JOIN_MAX_PORTFOLIO_MB = 30;
@@ -111,11 +111,28 @@ const phoneField = z
     message: 'Enter a valid phone number, for example +91 98200 12345',
   });
 
-// The short form: everything else is read from the PDF, or asked on WhatsApp.
+const emailField = z.string().trim().email('Enter a valid email address').max(320);
+const tradesField = tradeTypesField().refine((types) => types.length > 0, {
+  message: 'Pick your trade and at least one speciality',
+});
+const gstField = z
+  .string()
+  .trim()
+  .max(20)
+  .transform((v) => v.replace(/\s+/g, '').toUpperCase())
+  .refine((v) => v.length > 0, { message: 'GST number is required' })
+  .refine((v) => v.length === 0 || GSTIN_PATTERN.test(v), {
+    message: 'A GST number is 15 letters and digits, for example 27ABCDE1234F1Z5',
+  });
+
+// The short form. Email, trades and GST are required here too (owner, 14 Dec
+// 2026). Everything else is read from the PDF, or asked on WhatsApp.
 export const joinPortfolioSchema = z.object({
   businessName: businessNameField,
   phone: phoneField,
-  email: z.union([z.literal(''), z.string().trim().email('Enter a valid email address').max(320)]).default(''),
+  email: emailField,
+  tradeTypes: tradesField,
+  gstNumber: gstField,
   portfolioUrl: z
     .string({ message: 'Please add your portfolio PDF' })
     .max(1000)
@@ -126,7 +143,7 @@ export const joinPortfolioSchema = z.object({
 export const joinFormSchema = z.object({
   businessName: businessNameField,
   phone: phoneField,
-  email: z.string().trim().email('Enter a valid email address').max(320),
+  email: emailField,
   area: z.string().trim().min(1, 'Area is required').max(100).transform(normalizeLocation),
   // Required (owner, 17 Oct 2026). 30 characters is about one real sentence.
   bio: z
@@ -135,19 +152,9 @@ export const joinFormSchema = z.object({
     .min(30, 'Tell us a little more about your business (a sentence or two)')
     .max(JOIN_MAX_BIO),
   logoUrl: blobUrl.optional(),
-  tradeTypes: tradeTypesField().refine((types) => types.length > 0, {
-    message: 'Pick your trade and at least one speciality',
-  }),
+  tradeTypes: tradesField,
   // Required (owner, 16 Oct 2026): developers want GST invoices.
-  gstNumber: z
-    .string()
-    .trim()
-    .max(20)
-    .transform((v) => v.replace(/\s+/g, '').toUpperCase())
-    .refine((v) => v.length > 0, { message: 'GST number is required' })
-    .refine((v) => v.length === 0 || GSTIN_PATTERN.test(v), {
-      message: 'A GST number is 15 letters and digits, for example 27ABCDE1234F1Z5',
-    }),
+  gstNumber: gstField,
   licenceNumber: optionalText(100),
   hasInsurance: z.boolean({ message: 'Tell us whether you have insurance (Yes or No)' }),
   projects: z

@@ -1,9 +1,9 @@
 // src/components/JoinPortfolioForm.tsx
 //
-// The short way to join (14 Dec 2026): business name, phone, and a PDF of
-// the contractor's portfolio. The team makes the listing from it. Shown
-// first on /join, with the full form one tap away. The name, phone and email
-// live in the page, so they carry over when someone switches.
+// The short way to join (14 Dec 2026): name, phone, email, trades, GST
+// number and a PDF of the contractor's portfolio. The team makes the listing
+// from it. Shown first on /join, with the full form one tap away. Everything
+// but the PDF lives in the page, so it carries over when someone switches.
 //
 // The PDF uploads as soon as it is picked, straight to Vercel Blob (see
 // src/app/api/join/portfolio/upload/route.ts); Send only carries its address.
@@ -12,6 +12,8 @@
 
 import { useRef, useState } from 'react';
 import Link from 'next/link';
+import TradeTypePicker from '@/components/TradeTypePicker';
+import { tradeOf } from '@/lib/trade-types';
 import { JOIN_MAX_PORTFOLIO_BYTES, JOIN_MAX_PORTFOLIO_MB } from '@/lib/join-form';
 
 type Props = {
@@ -22,6 +24,11 @@ type Props = {
   onPhone: (v: string) => void;
   email: string;
   onEmail: (v: string) => void;
+  tradeTypes: string[];
+  onTradeTypes: (v: string[]) => void;
+  gstNumber: string;
+  onGstNumber: (v: string) => void;
+  active: boolean; // this form is the one showing
   onSent: () => void;
 };
 
@@ -51,6 +58,11 @@ export default function JoinPortfolioForm({
   onPhone,
   email,
   onEmail,
+  tradeTypes,
+  onTradeTypes,
+  gstNumber,
+  onGstNumber,
+  active,
   onSent,
 }: Props) {
   const [pdf, setPdf] = useState<{ url: string; name: string; size: number } | null>(null);
@@ -107,6 +119,10 @@ export default function JoinPortfolioForm({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    if (!tradeTypes.some((t) => tradeOf(t) !== null)) {
+      setError('Pick your trade and tick at least one thing you do.');
+      return;
+    }
     if (!pdf) {
       setError('Add your portfolio PDF first.');
       return;
@@ -116,7 +132,7 @@ export default function JoinPortfolioForm({
       const res = await fetch('/api/join/portfolio', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ businessName, phone, email, portfolioUrl: pdf.url, consent }),
+        body: JSON.stringify({ businessName, phone, email, tradeTypes, gstNumber, portfolioUrl: pdf.url, consent }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -144,11 +160,20 @@ export default function JoinPortfolioForm({
           onChange={(e) => onPhone(e.target.value)} placeholder="+91XXXXXXXXXX" className={inputClass} />
       </div>
       <div>
-        <label htmlFor="quick-email" className="block text-sm font-medium mb-1.5">
-          Email <span className="text-stone font-normal">(optional)</span>
-        </label>
-        <input id="quick-email" type="email" maxLength={320} value={email} autoComplete="email"
+        <label htmlFor="quick-email" className="block text-sm font-medium mb-1.5">Email</label>
+        <input id="quick-email" type="email" required maxLength={320} value={email} autoComplete="email"
           onChange={(e) => onEmail(e.target.value)} className={inputClass} />
+      </div>
+
+      <div role="group" aria-labelledby="quick-trade-label">
+        <p id="quick-trade-label" className="block text-sm font-medium mb-1.5">Your trade</p>
+        {/* key: the picker reads `selected` only when it mounts, so remount it on a switch. */}
+        <TradeTypePicker key={String(active)} selected={tradeTypes} onChange={onTradeTypes} />
+      </div>
+      <div>
+        <label htmlFor="quick-gst" className="block text-sm font-medium mb-1.5">GST number</label>
+        <input id="quick-gst" type="text" required maxLength={20} value={gstNumber} placeholder="27ABCDE1234F1Z5"
+          autoCapitalize="characters" onChange={(e) => onGstNumber(e.target.value)} className={inputClass} />
       </div>
 
       <div>

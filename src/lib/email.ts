@@ -619,7 +619,8 @@ export async function sendContractorApplicationEmail(input: {
             <tr><td style="padding: 8px 0; color: #666; width: 140px;">Business</td><td style="padding: 8px 0;">${escapeHtml(input.businessName)}</td></tr>
             ${
               input.portfolio
-                ? `<tr><td style="padding: 8px 0; color: #666;">Sent</td><td style="padding: 8px 0;">A portfolio PDF. Open it in admin and make the listing from it.</td></tr>`
+                ? `<tr><td style="padding: 8px 0; color: #666;">Sent</td><td style="padding: 8px 0;">A portfolio PDF. Open it in admin and make the listing from it.</td></tr>
+            <tr><td style="padding: 8px 0; color: #666;">Specialities</td><td style="padding: 8px 0;">${input.tradeCount}</td></tr>`
                 : `<tr><td style="padding: 8px 0; color: #666;">Area</td><td style="padding: 8px 0;">${escapeHtml(input.area)}</td></tr>
             <tr><td style="padding: 8px 0; color: #666;">Specialities</td><td style="padding: 8px 0;">${input.tradeCount}</td></tr>
             <tr><td style="padding: 8px 0; color: #666;">Projects</td><td style="padding: 8px 0;">${input.projectCount}</td></tr>`

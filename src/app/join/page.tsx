@@ -230,7 +230,7 @@ export default function JoinPage() {
             <h1 className="font-display font-light text-2xl mb-3">Thank you</h1>
             <p className="text-stone text-sm">
               {sent === 'portfolio'
-                ? 'We have your portfolio. Our team will make your (kalm) listing from it, and message you if we need anything else, like your GST number. When it is ready, we will send you a link to set your password and open your dashboard.'
+                ? 'We have your portfolio. Our team will make your (kalm) listing from it, and message you if we need anything else. When it is ready, we will email you a link to set your password and open your dashboard.'
                 : 'We have your details. Our team will check them and set up your (kalm) listing. When it is ready, we will email you a link to set your password and open your dashboard.'}
             </p>
           </div>
@@ -248,7 +248,7 @@ export default function JoinPage() {
           <h1 className="font-display font-light text-3xl mb-2">Join (kalm)</h1>
           <p className="text-stone text-sm mb-6">
             {mode === 'portfolio'
-              ? 'Send us your portfolio and we will make your listing for you. It takes a minute. No account or password needed.'
+              ? 'Send us your portfolio and we will make your listing for you. It takes two minutes. No account or password needed.'
               : 'Tell us about your business and the projects you have done. Our team will check the details and set up your listing for you. No account or password needed.'}
           </p>
 
@@ -269,6 +269,8 @@ export default function JoinPage() {
             <JoinPortfolioForm inputClass={inputClass}
               businessName={businessName} onBusinessName={setBusinessName}
               phone={phone} onPhone={setPhone} email={email} onEmail={setEmail}
+              tradeTypes={tradeTypes} onTradeTypes={setTradeTypes}
+              gstNumber={gstNumber} onGstNumber={setGstNumber} active={mode === 'portfolio'}
               onSent={() => {
                 setSent('portfolio');
                 window.scrollTo({ top: 0 });
@@ -314,7 +316,8 @@ export default function JoinPage() {
             <fieldset className="pt-6 border-t border-line">
               <legend className="font-display text-base mb-1">Your trade</legend>
               <p className="text-xs text-stone mb-3">Pick your trade, then tick the work you do.</p>
-              <TradeTypePicker selected={tradeTypes} onChange={setTradeTypes} />
+              {/* key: the picker reads `selected` only when it mounts, so remount it on a switch. */}
+              <TradeTypePicker key={mode} selected={tradeTypes} onChange={setTradeTypes} />
             </fieldset>
 
             <fieldset className="flex flex-col gap-4 pt-6 border-t border-line">

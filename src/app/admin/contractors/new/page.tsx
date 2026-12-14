@@ -307,7 +307,10 @@ export default function NewContractorPage() {
         {fromApplication?.portfolioUrl && (
           <div className="bg-white border border-line text-sm rounded-md p-3.5 mb-5">
             <span className="font-medium">{fromApplication.businessName}</span> sent a portfolio PDF, so only the name,
-            phone and email are filled in.{' '}
+            phone, email and specialities are filled in. Check them before saving.
+            {fromApplication.gstNumber && (
+              <> GST number they gave, for the GSTIN check: <span className="font-medium">{fromApplication.gstNumber}</span>.</>
+            )}{' '}
             <a href={fromApplication.portfolioUrl} target="_blank" rel="noopener noreferrer"
               className="font-medium underline underline-offset-2">Open the PDF</a>{' '}
             and fill in the rest from it.

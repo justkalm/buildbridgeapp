@@ -1,7 +1,7 @@
 // src/app/api/join/portfolio/route.ts
 //
 // Receives the short version of the /join form (14 Dec 2026): business name,
-// phone, maybe an email, and a portfolio PDF already uploaded to Blob. Saved
+// phone, email, trades, GST number, and a portfolio PDF already on Blob. Saved
 // as a ContractorApplication like the full form (src/app/api/join/route.ts),
 // with the same limits, email and phone alert. A person makes the listing
 // from the PDF; nothing here is public.
@@ -69,7 +69,9 @@ export async function POST(req: NextRequest) {
       businessName: data.businessName,
       phone: data.phone,
       email: data.email,
-      area: '',
+      area: '', // not asked
+      tradeTypes: data.tradeTypes,
+      gstNumber: data.gstNumber,
       hasInsurance: false, // not asked; the column needs a value
       projects: storedPortfolio(data.portfolioUrl),
       consentAt: new Date(),
@@ -79,7 +81,7 @@ export async function POST(req: NextRequest) {
   await sendContractorApplicationEmail({
     businessName: data.businessName,
     area: '',
-    tradeCount: 0,
+    tradeCount: data.tradeTypes.length,
     projectCount: 0,
     portfolio: true,
     adminUrl: `${SITE_URL}/admin/applications`,

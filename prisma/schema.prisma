@@ -811,8 +811,9 @@ model SavedProject {
 //   [{ name: string, developerName?: string, imageUrls: string[] }]
 // or, when they sent a portfolio PDF instead of the full form (14 Dec 2026):
 //   { portfolioUrl: string }
-// Such a row has no area (''), no trades, and hasInsurance false only because
-// the column needs a value: it was not asked. email can be '' too.
+// Such a row has no area (''), and hasInsurance false only because the column
+// needs a value: neither was asked. The first ones, on 14 Dec 2026, may also
+// have no email (''), trades or GST number.
 // Logo and photo URLs are Vercel Blob URLs from /api/join/upload. They are
 // public URLs (same as every listing photo), but nobody is given them
 // until admin copies them onto a listing.

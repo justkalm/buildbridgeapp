@@ -160,21 +160,21 @@ export default function AdminApplicationsPage() {
               <dl className="grid grid-cols-[110px_1fr] gap-x-3 gap-y-1.5 text-sm mb-3">
                 <dt className="text-stone">Phone</dt><dd>{r.phone}</dd>
                 <dt className="text-stone">Email</dt><dd className="break-all">{r.email || 'Not given'}</dd>
+                <dt className="text-stone">GST</dt><dd>{r.gstNumber ?? 'Not given'}</dd>
                 {!r.portfolioUrl && (
                   <>
-                    <dt className="text-stone">GST</dt><dd>{r.gstNumber ?? 'Not given'}</dd>
                     <dt className="text-stone">Licence</dt><dd>{r.licenceNumber ?? 'Not given'}</dd>
                     <dt className="text-stone">Insurance</dt><dd>{r.hasInsurance ? 'Yes (ask for the cover amount)' : 'No'}</dd>
-                    <dt className="text-stone">Specialities</dt>
-                    <dd>{r.tradeTypes.map(specialityLabel).join(', ')}</dd>
                   </>
                 )}
+                <dt className="text-stone">Specialities</dt>
+                <dd>{r.tradeTypes.map(specialityLabel).join(', ') || 'Not given'}</dd>
               </dl>
               {r.portfolioUrl && (
                 <div className="bg-paper-dim rounded-md p-3.5 mb-3 text-sm">
                   <p className="mb-2.5">
                     They sent their portfolio instead of filling in the form. Make the listing from the PDF, and
-                    ask them for anything it leaves out (GST number, area, email, insurance).
+                    ask them for anything it leaves out (such as their area and insurance).
                   </p>
                   <div className="flex flex-wrap gap-4 font-medium">
                     <a href={r.portfolioUrl} target="_blank" rel="noopener noreferrer"
