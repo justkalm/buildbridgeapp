@@ -57,3 +57,20 @@ export async function requireVerifiedDeveloperEmail(
 
   return NextResponse.json({ error: message, code: EMAIL_NOT_VERIFIED_CODE }, { status: 403 });
 }
+
+// The same gate for a contractor who contacts another contractor (quote
+// request or message; see src/lib/contractor-buyer.ts). Same on/off switch.
+export async function requireVerifiedContractorEmail(
+  contractorId: string,
+  message: string
+): Promise<NextResponse | null> {
+  if (!isEmailVerificationRequired()) return null;
+
+  const contractor = await prisma.contractor.findUnique({
+    where: { id: contractorId },
+    select: { emailVerified: true },
+  });
+  if (!contractor || contractor.emailVerified) return null;
+
+  return NextResponse.json({ error: message, code: EMAIL_NOT_VERIFIED_CODE }, { status: 403 });
+}

@@ -162,6 +162,12 @@ export default function ContractorProfile({
   const role = (session?.user as { role?: string } | undefined)?.role;
   const isDeveloper = status === 'authenticated' && role === 'developer';
   const isContractorViewer = status === 'authenticated' && role === 'contractor';
+  // Contractor to contractor (17 Dec 2026): a contractor can ask another
+  // contractor for a quote or message them, like a developer (main
+  // contractors hire subcontractors). Not on their own profile. The server
+  // also checks that their own listing is verified.
+  const isOwnProfile = isContractorViewer && session?.user?.id === contractor.id;
+  const canContact = isDeveloper || (isContractorViewer && !isOwnProfile);
 
   // Saved projects for the picker, and the account phone pre-filled (only
   // if the developer hasn't already typed one).
@@ -266,11 +272,12 @@ export default function ContractorProfile({
   // Not for contractor viewers (they can't send one), not while the
   // session is still resolving (avoids a flash for contractors), and not
   // once a request has gone through.
-  const showQuoteBar = status !== 'loading' && !isContractorViewer && submitResult !== 'success';
+  const showQuoteBar = status !== 'loading' && !isOwnProfile && submitResult !== 'success';
 
-  // Messaging: developers message, visitors are sent to log in, contractors
-  // see nothing. Not while the session is resolving (avoids a flash).
-  const showMessage = contractor.acceptsSiteVisits && status !== 'loading' && !isContractorViewer;
+  // Messaging: developers and other contractors message, visitors are sent
+  // to log in, a contractor sees nothing on their own profile. Not while the
+  // session is resolving (avoids a flash).
+  const showMessage = contractor.acceptsSiteVisits && status !== 'loading' && !isOwnProfile;
 
   return (
     <>
@@ -333,7 +340,7 @@ export default function ContractorProfile({
             </div>
             <div className="flex items-start gap-2 flex-wrap shrink-0">
               {showMessage &&
-                (isDeveloper ? (
+                (canContact ? (
                   <ProfileMessageButton contractorId={contractor.id} contractorName={contractor.name} />
                 ) : (
                   <ProfileMessageLoginLink />
@@ -548,7 +555,7 @@ export default function ContractorProfile({
           {showMessage && (
             <div className="bg-paper border border-line rounded-md p-4 mb-5 flex flex-wrap items-center justify-between gap-3">
               <p className="text-[13.5px] text-stone">Have a question first? Message {contractor.name}</p>
-              {isDeveloper ? (
+              {canContact ? (
                 <ProfileMessageButton
                   contractorId={contractor.id}
                   contractorName={contractor.name}
@@ -587,16 +594,11 @@ export default function ContractorProfile({
                   </Link>
                 </p>
               </div>
-            ) : isContractorViewer ? (
-              // Quote requests are a developer-to-contractor flow — a
-              // contractor account (their own, or browsing a peer's
-              // profile) can't be the one sending one, and the POST
-              // /api/quote-requests route only accepts a developer
-              // session anyway. Showing the form and letting it fail on
-              // submit would be a confusing dead end, so it's swapped for
-              // an explanatory note instead. See #1.
+            ) : isOwnProfile ? (
+              // Their own listing: nobody can send themselves a request
+              // (the API refuses it too).
               <p className="text-sm text-stone">
-                You&apos;re signed in as a contractor. Quote requests are sent by developer accounts.
+                This is your listing. Developers and other contractors send you quote requests from here.
               </p>
             ) : submitResult === 'success' ? (
               <div className="text-sm">
@@ -659,7 +661,7 @@ export default function ContractorProfile({
                     ))}
                   </select>
                 </div>
-                <QuoteDetailsFields value={quoteDetails} onChange={setQuoteDetails} />
+                <QuoteDetailsFields value={quoteDetails} onChange={setQuoteDetails} allowSaveProject={isDeveloper} />
 
                 {submitResult === 'error' && submitError && (
                   <div role="alert" className="text-sm text-danger">
@@ -670,7 +672,7 @@ export default function ContractorProfile({
                         they can resend the verification email, rather than
                         leaving them stuck here. */}
                     {submitError.code === 'EMAIL_NOT_VERIFIED' && (
-                      <Link href="/dashboard" className="underline underline-offset-2 font-medium">
+                      <Link href={isContractorViewer ? '/contractor/dashboard' : '/dashboard'} className="underline underline-offset-2 font-medium">
                         Go to your dashboard to resend verification
                       </Link>
                     )}

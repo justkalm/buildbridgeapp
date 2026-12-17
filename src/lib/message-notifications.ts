@@ -24,6 +24,7 @@ import { sendPush } from '@/lib/push';
 import { conversationTitle } from '@/lib/conversations';
 import { blurredLeadIdsFor } from '@/lib/quote-request-access';
 import { notificationTextFor } from '@/lib/notification-text';
+import { requesterContactFor } from '@/lib/contractor-buyer';
 export { messagePreview } from '@/lib/notification-text';
 
 export async function notifyNewMessage(
@@ -43,7 +44,7 @@ export async function notifyNewMessage(
       contractorLastReadAt: true,
       developerNotifiedAt: true,
       contractorNotifiedAt: true,
-      developer: { select: { name: true, email: true } },
+      developer: { select: { id: true, name: true, email: true } },
       contractor: { select: { name: true, email: true, passwordHash: true } },
     },
   });
@@ -53,14 +54,18 @@ export async function notifyNewMessage(
   // An admin-entered placeholder contractor has no account to read it with.
   if (!toDeveloper && !qr.contractor.passwordHash) return;
 
-  const fromName = toDeveloper ? qr.contractor.name : qr.developer.name;
+  // The requester side may be a contractor who sent it through their buyer
+  // account (src/lib/contractor-buyer.ts): then they are notified at their
+  // real email and on their contractor devices, and named by business name.
+  const requester = await requesterContactFor(qr.developer);
+  const fromName = toDeveloper ? qr.contractor.name : requester.name;
   // Is this lead blurred for the contractor who is about to be notified?
   const blurredForRecipient = !toDeveloper && (await blurredLeadIdsFor(qr.contractorId)).has(quoteRequestId);
   const { preview, title: threadTitle } = notificationTextFor(blurredForRecipient, body, conversationTitle(qr));
   const baseUrl = process.env.NEXTAUTH_URL ?? '';
   const path = `/messages/${quoteRequestId}`;
 
-  await sendPush(toDeveloper ? 'DEVELOPER' : 'CONTRACTOR', toDeveloper ? qr.developerId : qr.contractorId, {
+  await sendPush(toDeveloper ? requester.pushRole : 'CONTRACTOR', toDeveloper ? requester.pushId : qr.contractorId, {
     title: fromName,
     body: preview,
     url: path,
@@ -77,8 +82,8 @@ export async function notifyNewMessage(
   if (alreadyEmailedSinceLastRead) return;
 
   const sent = await sendNewMessageEmail({
-    toEmail: toDeveloper ? qr.developer.email : qr.contractor.email,
-    toName: toDeveloper ? qr.developer.name : qr.contractor.name,
+    toEmail: toDeveloper ? requester.email : qr.contractor.email,
+    toName: toDeveloper ? requester.name : qr.contractor.name,
     fromName,
     projectType: threadTitle,
     preview,

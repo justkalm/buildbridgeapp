@@ -26,6 +26,14 @@
 // profile page shows the API's message as-is. The check runs after auth
 // and BEFORE the rate limiter, so a blocked attempt doesn't also eat one
 // of the developer's 20/hour.
+//
+// CONTRACTOR TO CONTRACTOR (17 Dec 2026). A signed-in contractor can send a
+// quote request too: main contractors hire subcontractors. Their own listing
+// must be verified, they can't send one to themselves, and the request is
+// sent under their hidden buyer account so everything downstream works as
+// for a developer (src/lib/contractor-buyer.ts). Same 20/hour limit. It
+// counts as a lead for the receiving contractor like any other request.
+// "Save as a project" is a developer feature and is ignored for them.
 
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -37,6 +45,13 @@ import { checkRateLimit } from '@/lib/rate-limit';
 import { requireVerifiedDeveloperEmail } from '@/lib/require-verified-email';
 import { MAX_BUDGET_RUPEES, formatBudgetLabel } from '@/lib/budget';
 import { MAX_BUILT_UP_AREA_SQFT } from '@/lib/project-fields';
+import {
+  BuyerAccountUnavailable,
+  buyerDisplayName,
+  checkContractorCanSend,
+  getOrCreateBuyerDeveloper,
+} from '@/lib/contractor-buyer';
+import { requireVerifiedContractorEmail } from '@/lib/require-verified-email';
 
 const quoteRequestSchema = z.object({
   contractorId: z.string().min(1),
@@ -54,8 +69,34 @@ const quoteRequestSchema = z.object({
   saveAsProject: z.object({ name: z.string().trim().min(1).max(80) }).nullish(),
 });
 
+async function parseBody(req: NextRequest) {
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return { ok: false, error: NextResponse.json({ error: 'Invalid request body' }, { status: 400 }) } as const;
+  }
+  const parsed = quoteRequestSchema.safeParse(body);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Invalid input' }, { status: 400 }),
+    } as const;
+  }
+  return { ok: true, data: parsed.data } as const;
+}
+
+function tooMany() {
+  return NextResponse.json({ error: 'Too many requests. Please try again later.' }, { status: 429 });
+}
+
 export async function POST(req: NextRequest) {
   const session = await auth();
+  const role = (session?.user as { role?: string } | undefined)?.role;
+
+  if (session?.user?.id && role === 'contractor') {
+    return postFromContractor(req, session.user.id);
+  }
 
   // Explicit role check, not just "is someone logged in". Before this,
   // the check below (looking up a Developer row by session.user.id) would
@@ -65,7 +106,7 @@ export async function POST(req: NextRequest) {
   // between the two tables could silently reopen this. Checking the role
   // directly makes the intent explicit regardless of how IDs happen to be
   // generated.
-  if (!session?.user?.id || (session.user as { role?: string }).role !== 'developer') {
+  if (!session?.user?.id || role !== 'developer') {
     return NextResponse.json({ error: 'You must be signed in to request a quote' }, { status: 401 });
   }
 
@@ -83,26 +124,11 @@ export async function POST(req: NextRequest) {
   // developer shortlisting contractors, while still capping a scripted or
   // malicious burst.
   if (!(await checkRateLimit(`quote-request:${session.user.id}`, { maxAttempts: 20, windowMs: 60 * 60 * 1000 }))) {
-    return NextResponse.json(
-      { error: 'Too many requests. Please try again later.' },
-      { status: 429 }
-    );
+    return tooMany();
   }
 
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
-  }
-
-  const parsed = quoteRequestSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: parsed.error.issues[0]?.message ?? 'Invalid input' },
-      { status: 400 }
-    );
-  }
+  const parsed = await parseBody(req);
+  if (!parsed.ok) return parsed.error;
 
   const { contractorId, projectType, location, budgetAmount, builtUpAreaSqft, details, contactPhone, saveAsProject } = parsed.data;
   const budgetRangeLabel = formatBudgetLabel(budgetAmount);
@@ -152,4 +178,65 @@ export async function POST(req: NextRequest) {
   }
 
   return NextResponse.json({ ...result, projectSaved });
+}
+
+// A contractor asking another contractor for a quote. See the file header.
+async function postFromContractor(req: NextRequest, senderId: string) {
+  const sender = await prisma.contractor.findUnique({
+    where: { id: senderId },
+    select: { id: true, name: true, email: true, phone: true, verificationStatus: true },
+  });
+  if (!sender) {
+    return NextResponse.json({ error: 'Account not found' }, { status: 401 });
+  }
+
+  const notVerified = await requireVerifiedContractorEmail(
+    sender.id,
+    'Please verify your email before requesting quotes. Check your inbox for the verification link.'
+  );
+  if (notVerified) return notVerified;
+
+  if (!(await checkRateLimit(`quote-request:contractor:${sender.id}`, { maxAttempts: 20, windowMs: 60 * 60 * 1000 }))) {
+    return tooMany();
+  }
+
+  const parsed = await parseBody(req);
+  if (!parsed.ok) return parsed.error;
+  const { contractorId, projectType, location, budgetAmount, builtUpAreaSqft, details, contactPhone } = parsed.data;
+
+  const target = await prisma.contractor.findUnique({
+    where: { id: contractorId },
+    select: { id: true, name: true, email: true, passwordHash: true, verificationStatus: true },
+  });
+  const check = checkContractorCanSend(sender, target);
+  if (!check.ok || !target) {
+    const failed = check.ok ? { status: 404, error: 'Contractor not found', code: 'NOT_FOUND' } : check;
+    return NextResponse.json({ error: failed.error, code: failed.code }, { status: failed.status });
+  }
+
+  let buyer: { id: string };
+  try {
+    buyer = await getOrCreateBuyerDeveloper(sender);
+  } catch (e) {
+    if (!(e instanceof BuyerAccountUnavailable)) throw e;
+    return NextResponse.json({ error: 'Something went wrong. Please contact us.' }, { status: 409 });
+  }
+
+  const result = await createQuoteRequest({
+    // The receiving contractor and admin see the sender's business name
+    // marked "(contractor)" and their real email, never the buyer address.
+    developer: { id: buyer.id, name: buyerDisplayName(sender.name), email: sender.email },
+    contractor: target,
+    fields: {
+      projectType,
+      location,
+      budgetRangeLabel: formatBudgetLabel(budgetAmount),
+      builtUpAreaSqft: builtUpAreaSqft ?? null,
+      details,
+      contactPhone,
+    },
+    fromContractor: true,
+  });
+
+  return NextResponse.json(result);
 }

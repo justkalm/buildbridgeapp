@@ -17,6 +17,7 @@
 import { NextResponse } from 'next/server';
 import { isAdminAuthenticated } from '@/lib/admin-auth';
 import { prisma } from '@/lib/prisma';
+import { buyerContractorsFor } from '@/lib/contractor-buyer';
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   if (!(await isAdminAuthenticated())) {
@@ -31,6 +32,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       id: true,
       projectType: true,
       location: true,
+      developerId: true,
       developer: { select: { name: true, email: true } },
       contractor: { select: { name: true, email: true } },
       messages: {
@@ -44,5 +46,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     return NextResponse.json({ error: 'Quote request not found' }, { status: 404 });
   }
 
-  return NextResponse.json(quoteRequest);
+  // Sent by a contractor (src/lib/contractor-buyer.ts): their real email.
+  const { developerId, ...rest } = quoteRequest;
+  const sender = (await buyerContractorsFor([developerId])).get(developerId);
+  return NextResponse.json(
+    sender ? { ...rest, developer: { ...rest.developer, email: sender.email } } : rest
+  );
 }

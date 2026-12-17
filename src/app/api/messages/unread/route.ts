@@ -27,12 +27,18 @@
 // leads are left out entirely. A developer can still message on a lead
 // the contractor can't see yet (developers are never capped), and a badge
 // pointing at a thread the contractor can't open would just be a dead end.
+//
+// A contractor who has SENT requests or messages to other contractors (see
+// src/lib/contractor-buyer.ts) also gets the developer-side counts for those:
+// replies in threads they started, and status changes on their requests
+// (in `quoteUpdates`). Those are never locked.
 
 import { NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { computeLeadVisibility, getMonthStart } from '@/lib/lead-limits';
 import { monthLeadsFor } from '@/lib/month-leads';
+import { findBuyerDeveloperId } from '@/lib/contractor-buyer';
 
 export async function GET() {
   const session = await auth();
@@ -64,6 +70,25 @@ export async function GET() {
     },
   });
 
+  // Threads this contractor started with other contractors (they are the
+  // requester side there). Never locked.
+  const buyerId = isDeveloper ? null : await findBuyerDeveloperId(userId);
+  const sentThreads = buyerId
+    ? await prisma.quoteRequest.findMany({
+        where: { developerId: buyerId, messages: { some: { senderRole: 'CONTRACTOR' } } },
+        select: {
+          id: true,
+          developerLastReadAt: true,
+          messages: {
+            where: { senderRole: 'CONTRACTOR' },
+            select: { createdAt: true },
+            orderBy: { createdAt: 'desc' },
+            take: 50,
+          },
+        },
+      })
+    : [];
+
   let hidden = new Set<string>();
   if (!isDeveloper) {
     const contractor = await prisma.contractor.findUnique({
@@ -90,6 +115,15 @@ export async function GET() {
     }
   }
 
+  for (const t of sentThreads) {
+    const lastRead = t.developerLastReadAt;
+    const count = lastRead ? t.messages.filter((m) => m.createdAt > lastRead).length : t.messages.length;
+    if (count > 0) {
+      byQuoteRequest[t.id] = count;
+      total += count;
+    }
+  }
+
   const visitSide = isDeveloper ? 'DEVELOPER' : 'CONTRACTOR';
   const visits = await prisma.siteVisit.findMany({
     where: {
@@ -108,9 +142,10 @@ export async function GET() {
   let quoteRequests = 0;
   let quoteUpdates = 0;
   let projectAlerts = 0;
-  if (isDeveloper) {
+  const requesterId = isDeveloper ? userId : buyerId;
+  if (requesterId) {
     const updated = await prisma.quoteRequest.findMany({
-      where: { developerId: userId, statusUpdatedAt: { not: null } },
+      where: { developerId: requesterId, statusUpdatedAt: { not: null } },
       select: { statusUpdatedAt: true, developerStatusSeenAt: true },
       orderBy: { statusUpdatedAt: 'desc' },
       take: 50,
@@ -118,7 +153,8 @@ export async function GET() {
     quoteUpdates = updated.filter(
       (r) => r.statusUpdatedAt && (!r.developerStatusSeenAt || r.statusUpdatedAt > r.developerStatusSeenAt)
     ).length;
-  } else {
+  }
+  if (!isDeveloper) {
     [quoteRequests, projectAlerts] = await Promise.all([
       // New quote requests only; a new enquiry or project conversation
       // shows up as an unread message instead, so it isn't counted twice.

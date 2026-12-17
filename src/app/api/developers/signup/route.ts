@@ -21,6 +21,7 @@ import crypto from 'crypto';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { sendVerificationEmail } from '@/lib/email';
+import { isReservedBuyerEmail } from '@/lib/contractor-buyer';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 import { newPasswordSchema, refinePasswordNotEmail } from '@/lib/password-policy';
 
@@ -64,7 +65,9 @@ export async function POST(req: NextRequest) {
     where: { email: normalizedEmail },
   });
 
-  if (existing) {
+  // The reserved made-up addresses behind contractors' hidden buyer
+  // accounts (src/lib/contractor-buyer.ts) can never be signed up with.
+  if (existing || isReservedBuyerEmail(normalizedEmail)) {
     // Deliberately generic — see file header comment.
     return NextResponse.json(
       { error: 'Could not create account with these details' },

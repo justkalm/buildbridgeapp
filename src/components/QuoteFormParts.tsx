@@ -184,9 +184,13 @@ export function BudgetInput({
 export function QuoteDetailsFields({
   value,
   onChange,
+  allowSaveProject = true,
 }: {
   value: QuoteDetails;
   onChange: (next: QuoteDetails) => void;
+  // Off for a contractor sending a request: saved projects are a developer
+  // feature.
+  allowSaveProject?: boolean;
 }) {
   const set = <K extends keyof QuoteDetails>(key: K, v: QuoteDetails[K]) => onChange({ ...value, [key]: v });
 
@@ -251,6 +255,7 @@ export function QuoteDetailsFields({
           className={inputClass}
         />
       </div>
+      {allowSaveProject && (
       <div>
         <label className="flex items-start gap-2 text-[13px] text-ink cursor-pointer">
           <input
@@ -274,6 +279,7 @@ export function QuoteDetailsFields({
           />
         )}
       </div>
+      )}
     </>
   );
 }

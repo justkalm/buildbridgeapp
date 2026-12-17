@@ -20,6 +20,7 @@ import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { sendPasswordResetEmail } from '@/lib/email';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { isReservedBuyerEmail } from '@/lib/contractor-buyer';
 
 const schema = z.object({
   email: z.string().trim().email().max(320),
@@ -54,7 +55,9 @@ export async function POST(req: NextRequest) {
 
   const developer = await prisma.developer.findUnique({ where: { email: normalizedEmail } });
 
-  if (developer) {
+  // A contractor's hidden buyer account (src/lib/contractor-buyer.ts) has
+  // no inbox and must never get a password: same response, nothing sent.
+  if (developer && !isReservedBuyerEmail(developer.email)) {
     const passwordResetToken = crypto.randomBytes(32).toString('hex');
     const passwordResetTokenExpiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1h
 

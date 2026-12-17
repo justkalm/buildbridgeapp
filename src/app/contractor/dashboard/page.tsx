@@ -26,6 +26,7 @@ import Link from 'next/link';
 import AlertMessageButton from '@/components/AlertMessageButton';
 import AlertsStrip from '@/components/AlertsStrip';
 import SiteVisitList from '@/components/SiteVisitList';
+import SentQuoteRequests from '@/components/SentQuoteRequests';
 import Nav from '@/components/Nav';
 import OnboardingPanel from '@/components/OnboardingPanel';
 import Footer from '@/components/Footer';
@@ -52,6 +53,8 @@ type QuoteRequestRow = {
   status: QuoteStatus;
   createdAt: string;
   developer: { name: string; email: string | null; phone: string | null };
+  // Set when another contractor sent it (their profile link).
+  fromContractor: { slug: string } | null;
   leadVisibility: 'full' | 'blurred';
   // Not seen on this dashboard before this load (see GET
   // /api/contractors/me). Shows a "New" label once.
@@ -129,6 +132,15 @@ function tabFromHash(): TabId {
   return typeof window !== 'undefined' && window.location.hash === '#site-visits' ? 'visits' : 'enquiries';
 }
 
+// On a request another contractor sent (subcontracting work to you).
+function FromContractorTag() {
+  return (
+    <span className="ml-2 inline-block align-[1px] px-1.5 py-px rounded-full bg-paper-dim text-[10.5px] font-normal text-stone">
+      From a contractor
+    </span>
+  );
+}
+
 export default function ContractorDashboardPage() {
   const { status: sessionStatus, data: session } = useSession();
   const router = useRouter();
@@ -143,6 +155,9 @@ export default function ContractorDashboardPage() {
   // skeleton), so reading the address bar here can't cause a hydration
   // mismatch.
   const [tab, setTab] = useState<TabId>(tabFromHash);
+  // Status updates on requests this contractor sent to other contractors
+  // that they haven't seen yet (counted in the Enquiries tab).
+  const [sentNewCount, setSentNewCount] = useState(0);
 
   function selectTab(id: TabId) {
     setTab(id);
@@ -248,7 +263,7 @@ export default function ContractorDashboardPage() {
 
   const verification = verificationCopy[me.verificationStatus];
   const tabCounts: Record<TabId, number> = {
-    enquiries: me.quoteRequests.filter((r) => r.isNew || (unread.byQuoteRequest[r.id] ?? 0) > 0).length,
+    enquiries: me.quoteRequests.filter((r) => r.isNew || (unread.byQuoteRequest[r.id] ?? 0) > 0).length + sentNewCount,
     visits: unread.siteVisits,
     alerts: me.projectAlerts.filter((a) => a.isNew).length,
   };
@@ -347,8 +362,8 @@ export default function ContractorDashboardPage() {
               <p className="text-xs text-stone mt-1">
                 Tap <strong className="font-medium text-ink">Talking to them</strong>,{' '}
                 <strong className="font-medium text-ink">Quote sent</strong> or{' '}
-                <strong className="font-medium text-ink">Not interested</strong> to update an enquiry. The developer
-                is told each time. Tapped the wrong one? Use <strong className="font-medium text-ink">Undo</strong>. Chats are in{' '}
+                <strong className="font-medium text-ink">Not interested</strong> to update an enquiry. Whoever
+                asked is told each time. Tapped the wrong one? Use <strong className="font-medium text-ink">Undo</strong>. Chats are in{' '}
                 <Link href="/messages" className="underline underline-offset-2 hover:text-ink">
                   Messages
                 </Link>
@@ -389,7 +404,10 @@ export default function ContractorDashboardPage() {
                     <div aria-hidden="true" inert className="blur-[3px] select-none pointer-events-none">
                       <div className="flex justify-between items-start flex-wrap gap-2 mb-2">
                         <div>
-                          <p className="font-medium text-sm">{r.developer.name}</p>
+                          <p className="font-medium text-sm">
+                            {r.developer.name}
+                            {r.fromContractor && <FromContractorTag />}
+                          </p>
                           <p className="text-stone text-xs mt-0.5">
                             {r.projectType} · {r.location} · {displayBudget(r.budgetRangeLabel)}{formatArea(r.builtUpAreaSqft) ? ` · ${formatArea(r.builtUpAreaSqft)}` : ''}
                           </p>
@@ -425,7 +443,16 @@ export default function ContractorDashboardPage() {
                   <div key={r.id} className="border border-line rounded-[6px] p-4">
                     <div className="flex justify-between items-start flex-wrap gap-2 mb-2">
                       <div>
-                        <p className="font-medium text-sm">{r.developer.name}</p>
+                        <p className="font-medium text-sm">
+                          {r.fromContractor ? (
+                            <Link href={`/contractors/${r.fromContractor.slug}`} className="hover:underline underline-offset-2">
+                              {r.developer.name}
+                            </Link>
+                          ) : (
+                            r.developer.name
+                          )}
+                          {r.fromContractor && <FromContractorTag />}
+                        </p>
                         <p className="text-stone text-xs mt-0.5">
                           {r.projectType} · {r.location} · {displayBudget(r.budgetRangeLabel)}{formatArea(r.builtUpAreaSqft) ? ` · ${formatArea(r.builtUpAreaSqft)}` : ''}
                         </p>
@@ -526,6 +553,8 @@ export default function ContractorDashboardPage() {
               )}
             </div>
           )}
+
+          <SentQuoteRequests unreadByQuoteRequest={unread.byQuoteRequest} onNewCount={setSentNewCount} />
         </div>
 
         <div role="tabpanel" id="panel-visits" aria-labelledby="tab-visits" hidden={tab !== 'visits'}>

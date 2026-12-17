@@ -18,6 +18,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { requesterContactFor } from '@/lib/contractor-buyer';
 import { sendNoReplyNoticeEmail, sendQuoteReminderEmail } from '@/lib/email';
 import { sendPush } from '@/lib/push';
 import { isFullyVisibleLead } from '@/lib/create-quote-request';
@@ -87,14 +88,17 @@ export async function GET(req: NextRequest) {
       id: true,
       projectType: true,
       contractor: { select: { name: true } },
-      developer: { select: { name: true, email: true } },
+      developer: { select: { id: true, name: true, email: true } },
     },
   });
   let notified = 0;
   for (const r of toNotify) {
+    // A request another contractor sent: tell that contractor, at their
+    // real email (src/lib/contractor-buyer.ts).
+    const requester = await requesterContactFor(r.developer);
     const sent = await sendNoReplyNoticeEmail({
-      toEmail: r.developer.email,
-      toName: r.developer.name,
+      toEmail: requester.email,
+      toName: requester.name,
       contractorName: r.contractor.name,
       projectType: r.projectType,
       browseUrl: `${baseUrl}/browse`,

@@ -48,10 +48,14 @@ export async function createQuoteRequest({
   developer,
   contractor,
   fields,
+  fromContractor = false,
 }: {
   developer: { id: string; name: string; email: string };
   contractor: { id: string; name: string; email: string; passwordHash: string | null };
   fields: QuoteRequestFields;
+  // Sent by another contractor through their buyer account
+  // (src/lib/contractor-buyer.ts); only changes the email's wording.
+  fromContractor?: boolean;
 }): Promise<{ id: string; emailSent: boolean }> {
   const quoteRequest = await prisma.quoteRequest.create({
     data: { contractorId: contractor.id, developerId: developer.id, ...fields },
@@ -75,6 +79,7 @@ export async function createQuoteRequest({
           projectType: shownType,
           location: shownLocation,
           dashboardUrl: `${baseUrl}/contractor/dashboard`,
+          fromContractor,
           lead: fullyVisible
             ? {
                 developerName: developer.name,
@@ -87,7 +92,7 @@ export async function createQuoteRequest({
             : undefined,
         }),
         sendPush('CONTRACTOR', contractor.id, {
-          title: 'New quote request',
+          title: fromContractor ? 'New quote request from a contractor' : 'New quote request',
           body: `${shownType} in ${shownLocation}`,
           url: '/contractor/dashboard',
           tag: `quote-${quoteRequest.id}`,

@@ -8,13 +8,17 @@
 import { NextResponse } from 'next/server';
 import { isAdminAuthenticated } from '@/lib/admin-auth';
 import { prisma } from '@/lib/prisma';
+import { NOT_A_BUYER_ROW } from '@/lib/contractor-buyer';
 
 export async function GET() {
   if (!(await isAdminAuthenticated())) {
     return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
   }
 
+  // Contractors' hidden buyer accounts (src/lib/contractor-buyer.ts) are
+  // not developers and are left out.
   const developers = await prisma.developer.findMany({
+    where: NOT_A_BUYER_ROW,
     orderBy: { createdAt: 'desc' },
     select: {
       id: true,

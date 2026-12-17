@@ -27,7 +27,10 @@ import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { computeLeadVisibility, getMonthStart } from '@/lib/lead-limits';
 import { monthLeadsFor } from '@/lib/month-leads';
+import { findBuyerDeveloperId } from '@/lib/contractor-buyer';
 
+// role is the SIDE of the thread. userId is the Developer or Contractor row
+// for that side (for a contractor who sent the request, their buyer row).
 export type QuoteRequestParty = { role: 'DEVELOPER' | 'CONTRACTOR'; userId: string };
 
 export async function getQuoteRequestParty(quoteRequestId: string): Promise<QuoteRequestParty | null> {
@@ -75,6 +78,17 @@ export async function getQuoteRequestParty(quoteRequestId: string): Promise<Quot
     }
 
     return { role: 'CONTRACTOR', userId };
+  }
+
+  // A contractor who SENT this request or message to another contractor is
+  // its requester: they act on the developer side, through their hidden
+  // buyer row (see src/lib/contractor-buyer.ts). Requesters are never
+  // capped, like developers.
+  if (role === 'contractor') {
+    const buyerId = await findBuyerDeveloperId(userId);
+    if (buyerId && quoteRequest.developerId === buyerId) {
+      return { role: 'DEVELOPER', userId: buyerId };
+    }
   }
 
   return null;

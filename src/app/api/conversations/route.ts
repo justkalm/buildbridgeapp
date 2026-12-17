@@ -21,16 +21,31 @@
 // the first message. Contractors can reply but never start conversations:
 // developers are the customers, and this stops contractors cold-messaging
 // them.
+//
+// CONTRACTOR TO CONTRACTOR (17 Dec 2026): a verified contractor may also
+// message another contractor (never themselves), as a customer: the thread
+// hangs off their hidden buyer account (src/lib/contractor-buyer.ts). Their
+// inbox then holds both kinds: threads they received (they are the
+// CONTRACTOR side) and threads they started (the DEVELOPER side). Still no
+// contractor can cold-message a developer.
 
 import { NextRequest, NextResponse, after } from 'next/server';
 import { z } from 'zod';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { checkRateLimit } from '@/lib/rate-limit';
-import { requireVerifiedDeveloperEmail } from '@/lib/require-verified-email';
+import { requireVerifiedContractorEmail, requireVerifiedDeveloperEmail } from '@/lib/require-verified-email';
 import { blurredLeadIdsFor } from '@/lib/quote-request-access';
 import { notifyNewMessage } from '@/lib/message-notifications';
 import { conversationTitle } from '@/lib/conversations';
+import {
+  BuyerAccountUnavailable,
+  type SenderContractor,
+  buyerContractorsFor,
+  checkContractorCanSend,
+  findBuyerDeveloperId,
+  getOrCreateBuyerDeveloper,
+} from '@/lib/contractor-buyer';
 
 const PREVIEW_CHARS = 140;
 
@@ -43,10 +58,15 @@ export async function GET() {
     return NextResponse.json({ error: 'Not signed in' }, { status: 401 });
   }
   const isDeveloper = role === 'developer';
-  const me = isDeveloper ? 'DEVELOPER' : 'CONTRACTOR';
+  // A contractor also sees the threads they started with other contractors.
+  const buyerId = isDeveloper ? null : await findBuyerDeveloperId(userId);
 
   const threads = await prisma.quoteRequest.findMany({
-    where: isDeveloper ? { developerId: userId } : { contractorId: userId },
+    where: isDeveloper
+      ? { developerId: userId }
+      : buyerId
+        ? { OR: [{ contractorId: userId }, { developerId: buyerId }] }
+        : { contractorId: userId },
     orderBy: { createdAt: 'desc' },
     take: 200,
     select: {
@@ -55,6 +75,8 @@ export async function GET() {
       projectType: true,
       location: true,
       createdAt: true,
+      developerId: true,
+      contractorId: true,
       developerLastReadAt: true,
       contractorLastReadAt: true,
       developer: { select: { name: true } },
@@ -68,22 +90,37 @@ export async function GET() {
   });
 
   const locked = isDeveloper ? new Set<string>() : await blurredLeadIdsFor(userId);
+  // Received threads whose sender is another contractor: shown by business
+  // name, logo and profile link.
+  const senders = isDeveloper
+    ? new Map<string, SenderContractor>()
+    : await buyerContractorsFor(threads.filter((t) => t.contractorId === userId).map((t) => t.developerId));
 
   const conversations = threads
     .map((t) => {
-      const isLocked = locked.has(t.id);
+      // Which side of this thread the viewer is on.
+      const me = isDeveloper || t.contractorId !== userId ? 'DEVELOPER' : 'CONTRACTOR';
+      const isLocked = me === 'CONTRACTOR' && locked.has(t.id);
       const last = t.messages[0] ?? null;
-      const lastRead = isDeveloper ? t.developerLastReadAt : t.contractorLastReadAt;
+      const lastRead = me === 'DEVELOPER' ? t.developerLastReadAt : t.contractorLastReadAt;
       const unread = isLocked
         ? 0
         : t.messages.filter((m) => m.senderRole !== me && (!lastRead || m.createdAt > lastRead)).length;
+      const sender = me === 'CONTRACTOR' ? senders.get(t.developerId) : undefined;
       return {
         id: t.id,
         kind: t.kind,
         title: conversationTitle(t),
-        otherParty: isDeveloper
-          ? { name: t.contractor.name, slug: t.contractor.slug, logoUrl: t.contractor.logoUrl }
-          : { name: t.developer.name, slug: null, logoUrl: null },
+        otherParty:
+          me === 'DEVELOPER'
+            ? { name: t.contractor.name, slug: t.contractor.slug, logoUrl: t.contractor.logoUrl }
+            : sender
+              ? { name: sender.name, slug: sender.slug, logoUrl: sender.logoUrl }
+              : { name: t.developer.name, slug: null, logoUrl: null },
+        // The viewer started this one (a contractor's own request to
+        // another contractor), or another contractor sent it to them.
+        sent: !isDeveloper && me === 'DEVELOPER',
+        fromContractor: !!sender,
         lastMessage:
           last && !isLocked
             ? {
@@ -109,13 +146,15 @@ const startSchema = z.object({
 
 export async function POST(req: NextRequest) {
   const session = await auth();
-  if (!session?.user?.id || (session.user as { role?: string }).role !== 'developer') {
+  const role = (session?.user as { role?: string } | undefined)?.role;
+  if (!session?.user?.id || (role !== 'developer' && role !== 'contractor')) {
     return NextResponse.json(
-      { error: 'Only developer accounts can start a conversation.' },
+      { error: 'Only developer and contractor accounts can start a conversation.' },
       { status: session?.user?.id ? 403 : 401 }
     );
   }
-  const developerId = session.user.id;
+  const isDeveloper = role === 'developer';
+  const userId = session.user.id;
 
   let raw: unknown;
   try {
@@ -132,8 +171,24 @@ export async function POST(req: NextRequest) {
 
   const contractor = await prisma.contractor.findFirst({
     where: { id: contractorId, verificationStatus: 'VERIFIED' },
-    select: { id: true, area: true, city: true, passwordHash: true },
+    select: { id: true, area: true, city: true, passwordHash: true, verificationStatus: true },
   });
+
+  // A contractor messaging another contractor: same rules as their quote
+  // requests (src/lib/contractor-buyer.ts checkContractorCanSend).
+  const sender = isDeveloper
+    ? null
+    : await prisma.contractor.findUnique({
+        where: { id: userId },
+        select: { id: true, name: true, phone: true, verificationStatus: true },
+      });
+  if (!isDeveloper) {
+    const check = checkContractorCanSend(sender, contractor);
+    if (!check.ok) {
+      return NextResponse.json({ error: check.error, code: check.code }, { status: check.status });
+    }
+  }
+
   if (!contractor) {
     return NextResponse.json({ error: 'Contractor not found' }, { status: 404 });
   }
@@ -144,11 +199,17 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const existing = await prisma.quoteRequest.findFirst({
-    where: { developerId, contractorId },
-    orderBy: { createdAt: 'desc' },
-    select: { id: true },
-  });
+  // The requester side: the developer, or the contractor's buyer account
+  // (made only once they actually send something).
+  let developerId: string | null = isDeveloper ? userId : await findBuyerDeveloperId(userId);
+
+  const existing = developerId
+    ? await prisma.quoteRequest.findFirst({
+        where: { developerId, contractorId },
+        orderBy: { createdAt: 'desc' },
+        select: { id: true },
+      })
+    : null;
 
   if (!existing && !body) {
     return NextResponse.json(
@@ -161,11 +222,24 @@ export async function POST(req: NextRequest) {
   // quote requests (verified email when that rule is switched on) and
   // rate limited. A new enquiry is also a new lead for the contractor.
   if (body) {
-    const unverified = await requireVerifiedDeveloperEmail(
-      developerId,
-      'Please verify your email before messaging contractors. Check your inbox, or resend the link from your dashboard.'
-    );
+    const message = isDeveloper
+      ? 'Please verify your email before messaging contractors. Check your inbox, or resend the link from your dashboard.'
+      : 'Please verify your email before messaging other contractors. Check your inbox for the verification link.';
+    const unverified = isDeveloper
+      ? await requireVerifiedDeveloperEmail(userId, message)
+      : await requireVerifiedContractorEmail(userId, message);
     if (unverified) return unverified;
+    if (!developerId && sender) {
+      try {
+        developerId = (await getOrCreateBuyerDeveloper(sender)).id;
+      } catch (e) {
+        if (!(e instanceof BuyerAccountUnavailable)) throw e;
+        return NextResponse.json({ error: 'Something went wrong. Please contact us.' }, { status: 409 });
+      }
+    }
+    if (!developerId) {
+      return NextResponse.json({ error: 'Account not found' }, { status: 401 });
+    }
     if (!(await checkRateLimit(`message-send:${developerId}`, { maxAttempts: 60, windowMs: 60 * 60 * 1000 }))) {
       return NextResponse.json({ error: 'Too many messages. Please try again later.' }, { status: 429 });
     }
@@ -180,6 +254,9 @@ export async function POST(req: NextRequest) {
       after(() => notifyNewMessage(existing.id, 'DEVELOPER', body));
     }
     return NextResponse.json({ id: existing.id, existing: true });
+  }
+  if (!developerId) {
+    return NextResponse.json({ error: 'Account not found' }, { status: 401 });
   }
 
   if (!(await checkRateLimit(`enquiry-start:${developerId}`, { maxAttempts: 10, windowMs: 24 * 60 * 60 * 1000 }))) {

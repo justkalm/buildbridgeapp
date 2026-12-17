@@ -9,6 +9,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isAdminAuthenticated } from '@/lib/admin-auth';
 import { prisma } from '@/lib/prisma';
+import { buyerContractorsFor } from '@/lib/contractor-buyer';
 import { getMonthRange, istMonthKey } from '@/lib/lead-limits';
 import {
   buildLeadDetails,
@@ -41,6 +42,7 @@ export async function GET(req: NextRequest) {
         status: true,
         kind: true,
         createdAt: true,
+        developerId: true,
         developer: { select: { name: true, email: true } },
       },
     }),
@@ -101,9 +103,17 @@ export async function GET(req: NextRequest) {
     failuresByContractor
   );
 
+  // Requests one contractor sent another (src/lib/contractor-buyer.ts): show
+  // the sender's real email, not their hidden buyer account's made-up one.
+  // The name already reads "<business> (contractor)".
+  const senders = await buyerContractorsFor(requests.map((r) => r.developerId));
   const details = buildLeadDetails(
     [
-      ...requests.map(({ developer, ...r }) => ({ ...r, developerName: developer.name, developerEmail: developer.email })),
+      ...requests.map(({ developer, developerId, ...r }) => ({
+        ...r,
+        developerName: developer.name,
+        developerEmail: senders.get(developerId)?.email ?? developer.email,
+      })),
       ...visitLeads.map((l) => ({ ...l.request, developerName: l.developer.name, developerEmail: l.developer.email })),
     ],
     repliedIds

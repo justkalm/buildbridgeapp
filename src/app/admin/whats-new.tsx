@@ -11,6 +11,7 @@
 
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
+import { NOT_A_BUYER_ROW } from '@/lib/contractor-buyer';
 import { isDemoLicense } from '@/lib/license';
 
 type Item = { at: Date; kind: string; title: string; detail: string; href: string };
@@ -38,7 +39,8 @@ async function loadWhatsNew(): Promise<{ items: Item[]; now: number }> {
       take,
     }),
     prisma.developer.findMany({
-      where: { createdAt: { gte: since } },
+      // Not contractors' hidden buyer accounts (src/lib/contractor-buyer.ts).
+      where: { createdAt: { gte: since }, ...NOT_A_BUYER_ROW },
       select: { createdAt: true, name: true, emailVerified: true },
       orderBy: { createdAt: 'desc' },
       take,

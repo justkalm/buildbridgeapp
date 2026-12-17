@@ -45,6 +45,10 @@ export type ConversationRow = {
   unread: number;
   locked: boolean;
   lastActivityAt: string;
+  // Contractor inbox only: a thread they started with another contractor,
+  // or one another contractor started with them.
+  sent?: boolean;
+  fromContractor?: boolean;
 };
 
 function InboxSkeleton() {
@@ -87,6 +91,11 @@ function RowBody({ c, now }: { c: ConversationRow; now: number }) {
           )}
         </div>
         <div className="truncate text-[12.5px] text-stone mt-0.5">
+          {(c.sent || c.fromContractor) && (
+            <span className="inline-block mr-1.5 px-1.5 py-px rounded-full bg-paper-dim text-[10.5px] text-stone align-[1px]">
+              {c.sent ? 'You asked' : 'From a contractor'}
+            </span>
+          )}
           {c.kind === 'ENQUIRY' && (
             <span className="inline-block mr-1.5 px-1.5 py-px rounded-full bg-paper-dim text-[10.5px] text-stone align-[1px]">
               Enquiry
@@ -198,7 +207,7 @@ export default function MessagesInbox({ viewerRole }: { viewerRole: 'DEVELOPER' 
           </>
         ) : (
           <p className="text-sm text-stone max-w-[360px] mx-auto">
-            No messages yet. Developers&apos; questions and quote conversations will appear here.
+            No messages yet. Questions and quote conversations from developers and other contractors will appear here.
           </p>
         )}
       </div>

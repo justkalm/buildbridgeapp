@@ -965,6 +965,8 @@ export async function sendNewQuoteToContractorEmail(input: {
   projectType: string;
   location: string;
   dashboardUrl: string;
+  // True when another contractor sent it (src/lib/contractor-buyer.ts).
+  fromContractor?: boolean;
   lead?: {
     developerName: string;
     developerEmail: string;
@@ -983,7 +985,7 @@ export async function sendNewQuoteToContractorEmail(input: {
     html: `
       <div style="font-family: sans-serif; max-width: 480px;">
         <h2 style="margin-bottom: 4px;">You have a new quote request</h2>
-        <p>Hi ${escapeHtml(input.contractorName)}, a developer on (kalm) has asked you for a quote:</p>
+        <p>Hi ${escapeHtml(input.contractorName)}, ${input.fromContractor ? 'another contractor' : 'a developer'} on (kalm) has asked you for a quote:</p>
         <p style="font-size: 16px;"><strong>${escapeHtml(input.projectType)}</strong> in ${escapeHtml(input.location)}</p>
         ${
           lead
@@ -995,7 +997,7 @@ export async function sendNewQuoteToContractorEmail(input: {
         </table>
         <p style="color: #666; margin-bottom: 4px;">Details</p>
         <p style="white-space: pre-wrap; margin-top: 0;">${escapeHtml(lead.details)}</p>
-        <p style="color: #666; font-size: 13px;">Reply to this email to write to the developer directly.</p>`
+        <p style="color: #666; font-size: 13px;">Reply to this email to write to ${input.fromContractor ? 'them' : 'the developer'} directly.</p>`
             : '<p>Log in to see the details and respond.</p>'
         }
         <p><a href="${input.dashboardUrl}" style="${btn}">Open your dashboard</a></p>

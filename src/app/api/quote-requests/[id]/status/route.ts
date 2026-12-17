@@ -24,6 +24,7 @@ import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { getQuoteRequestParty } from '@/lib/quote-request-access';
+import { requesterContactFor } from '@/lib/contractor-buyer';
 import { canTransition, developerStatusLabel, developerUndoNotice } from '@/lib/quote-status';
 import { sendQuoteStatusEmail } from '@/lib/email';
 import { sendPush } from '@/lib/push';
@@ -65,9 +66,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       kind: true,
       status: true,
       projectType: true,
-      developerId: true,
       contractor: { select: { name: true } },
-      developer: { select: { name: true, email: true } },
+      developer: { select: { id: true, name: true, email: true } },
     },
   });
   if (!current) {
@@ -104,21 +104,24 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   // isn't left with an earlier email that is no longer true.
   const notice = next === 'PENDING' ? developerUndoNotice : developerStatusLabel[next];
   // Phone/browser notification alongside the email (owner's rule: every
-  // notification goes by email and in the app). Never throws.
-  await sendPush('DEVELOPER', current.developerId, {
+  // notification goes by email and in the app). Never throws. A request
+  // another contractor sent goes to that contractor's own email, devices
+  // and dashboard (src/lib/contractor-buyer.ts).
+  const requester = await requesterContactFor(current.developer);
+  await sendPush(requester.pushRole, requester.pushId, {
     title: `${current.contractor.name}: ${notice}`,
     body: `Your quote request for ${current.projectType}`,
-    url: '/dashboard',
+    url: requester.dashboardPath,
     tag: `quote-status-${id}`,
   });
 
   const emailSent = await sendQuoteStatusEmail({
-    toEmail: current.developer.email,
-    toName: current.developer.name,
+    toEmail: requester.email,
+    toName: requester.name,
     contractorName: current.contractor.name,
     projectType: current.projectType,
     statusLabel: notice,
-    dashboardUrl: `${baseUrl}/dashboard`,
+    dashboardUrl: `${baseUrl}${requester.dashboardPath}`,
   });
 
   return NextResponse.json({ status: next, statusUpdatedAt: now, emailSent });

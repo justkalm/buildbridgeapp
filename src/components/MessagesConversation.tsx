@@ -340,7 +340,9 @@ export default function MessagesConversation({ id }: { id: string }) {
     ? (viewerRole === 'DEVELOPER' ? developerStatusLabel : contractorStatusLabel)[meta.quote.status]
     : null;
   const profileHref =
-    viewerRole === 'DEVELOPER' && meta.otherParty.slug ? `/contractors/${meta.otherParty.slug}` : null;
+    // A developer never has a profile (slug is null), so this links to the
+    // contractor's profile, or to the sending contractor's.
+    meta.otherParty.slug ? `/contractors/${meta.otherParty.slug}` : null;
 
   // "Seen" goes under my most recent message, if the other side has read
   // up to (or past) it.

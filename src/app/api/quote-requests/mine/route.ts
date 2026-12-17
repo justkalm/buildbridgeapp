@@ -1,6 +1,7 @@
 // src/app/api/quote-requests/mine/route.ts
 //
-// Returns the signed-in developer's own quote requests, for the dashboard.
+// Returns the signed-in developer's own quote requests, for the dashboard
+// (or a contractor's requests sent to other contractors).
 // Scoped strictly to session.user.id — a developer can only ever see their
 // own requests, never another developer's.
 //
@@ -12,6 +13,7 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { findBuyerDeveloperId } from '@/lib/contractor-buyer';
 
 export async function GET() {
   const session = await auth();
@@ -20,14 +22,20 @@ export async function GET() {
   // src/app/api/quote-requests/route.ts: this was already effectively
   // safe (a contractor's ID never matches a developerId on any
   // QuoteRequest row), but only incidentally so.
-  if (!session?.user?.id || (session.user as { role?: string }).role !== 'developer') {
+  const role = (session?.user as { role?: string } | undefined)?.role;
+  if (!session?.user?.id || (role !== 'developer' && role !== 'contractor')) {
     return NextResponse.json({ error: 'Not signed in' }, { status: 401 });
   }
+
+  // A contractor's own SENT requests (to other contractors) hang off their
+  // buyer account; see src/lib/contractor-buyer.ts. None sent yet: empty.
+  const requesterId = role === 'developer' ? session.user.id : await findBuyerDeveloperId(session.user.id);
+  if (!requesterId) return NextResponse.json([]);
 
   const requests = await prisma.quoteRequest.findMany({
     // Quote requests only; enquiries and project conversations are in
     // Messages (/api/conversations).
-    where: { developerId: session.user.id, kind: 'QUOTE' },
+    where: { developerId: requesterId, kind: 'QUOTE' },
     select: {
       id: true,
       projectType: true,

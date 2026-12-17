@@ -54,6 +54,7 @@ import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { applyLeadVisibility, getMonthStart, LISTED_MONTHLY_LEAD_CAP } from '@/lib/lead-limits';
 import { monthLeadsFor } from '@/lib/month-leads';
+import { buyerContractorsFor } from '@/lib/contractor-buyer';
 import { sendReverifyRequestEmail } from '@/lib/email';
 import { normalizeLocation } from '@/lib/location';
 import { WELL_PHOTOGRAPHED_MIN } from '@/lib/project-fields';
@@ -137,6 +138,7 @@ export async function GET() {
           status: true,
           createdAt: true,
           contractorSeenAt: true,
+          developerId: true,
           developer: { select: { name: true, email: true, phone: true } },
         },
       },
@@ -200,11 +202,23 @@ export async function GET() {
   // Which leads are full and which are blurred (and the stripping of email,
   // phone and long details from blurred ones) is src/lib/lead-limits.ts
   // applyLeadVisibility, which has its own tests.
+  //
+  // A request sent by another contractor (src/lib/contractor-buyer.ts) is
+  // shown with that contractor's business name, real email and a link to
+  // their profile, instead of their hidden buyer account's made-up address.
+  // Done BEFORE the blur, so a blurred one loses the email like any other.
+  const senders = await buyerContractorsFor(contractor.quoteRequests.map((r) => r.developerId));
+  const rowsWithSender = contractor.quoteRequests.map(({ developerId, ...r }) => {
+    const sender = senders.get(developerId);
+    return sender
+      ? { ...r, developer: { ...r.developer, name: sender.name, email: sender.email }, fromContractor: { slug: sender.slug } }
+      : { ...r, fromContractor: null };
+  });
   const quoteRequestsWithVisibility = applyLeadVisibility(
     contractor.tier,
     monthStart,
     thisMonthRequests,
-    contractor.quoteRequests
+    rowsWithSender
   );
 
   // Pull the profile fields out of the row; the quote requests and alerts

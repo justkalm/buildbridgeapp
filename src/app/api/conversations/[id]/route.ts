@@ -13,6 +13,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getQuoteRequestParty } from '@/lib/quote-request-access';
 import { conversationTitle } from '@/lib/conversations';
+import { buyerContractorsFor } from '@/lib/contractor-buyer';
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -30,6 +31,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       location: true,
       budgetRangeLabel: true,
       status: true,
+      developerId: true,
       developerLastReadAt: true,
       contractorLastReadAt: true,
       developer: { select: { name: true } },
@@ -41,6 +43,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   }
 
   const isDeveloper = party.role === 'DEVELOPER';
+  // Sent by another contractor (src/lib/contractor-buyer.ts): show them by
+  // business name, logo and profile link.
+  const sender = isDeveloper ? undefined : (await buyerContractorsFor([qr.developerId])).get(qr.developerId);
   return NextResponse.json({
     id: qr.id,
     kind: qr.kind,
@@ -48,7 +53,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     viewerRole: party.role,
     otherParty: isDeveloper
       ? { name: qr.contractor.name, slug: qr.contractor.slug, logoUrl: qr.contractor.logoUrl }
-      : { name: qr.developer.name, slug: null, logoUrl: null },
+      : sender
+        ? { name: sender.name, slug: sender.slug, logoUrl: sender.logoUrl }
+        : { name: qr.developer.name, slug: null, logoUrl: null },
+    fromContractor: !!sender,
     quote:
       qr.kind === 'QUOTE'
         ? { projectType: qr.projectType, location: qr.location, budgetRangeLabel: qr.budgetRangeLabel, status: qr.status }
