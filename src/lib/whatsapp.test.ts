@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  WHATSAPP_DETAILS_MAX,
-  loginLinkWhatsappText,
-  quoteRequestWhatsappText,
-  referralWhatsappText,
-  whatsappMessageLink,
-} from './whatsapp';
+import { GOOGLE_REVIEW_URL, WHATSAPP_DETAILS_MAX, googleReviewWhatsappText, loginLinkWhatsappText, quoteRequestWhatsappText, referralWhatsappText, whatsappMessageLink } from './whatsapp';
 
 describe('whatsappMessageLink', () => {
   it('fills the message in for a clear Indian mobile number', () => {
@@ -82,5 +76,19 @@ describe('referralWhatsappText', () => {
     const text = referralWhatsappText('Fizmo Aluminium & Glass');
     expect(text.startsWith('Hi Fizmo Aluminium & Glass, messaging from (kalm).')).toBe(true);
     expect(text).toContain('forward them this image');
+  });
+});
+
+describe('googleReviewWhatsappText', () => {
+  it('asks for a review with the Google link and offers nothing in return', () => {
+    const text = googleReviewWhatsappText();
+    expect(text).toContain(GOOGLE_REVIEW_URL);
+    expect(text).toContain('one of the first contractors on (kalm)');
+    expect(text).not.toMatch(/free|discount|upgrade|offer/i);
+  });
+  it('survives the trip through a wa.me link', () => {
+    const link = whatsappMessageLink('98200 12345', googleReviewWhatsappText())!;
+    expect(link.startsWith('https://wa.me/919820012345?text=')).toBe(true);
+    expect(decodeURIComponent(link.split('?text=')[1])).toBe(googleReviewWhatsappText());
   });
 });

@@ -98,3 +98,15 @@ export function referralWhatsappText(name: string): string {
     'Thank you!',
   ].join('\n\n');
 }
+
+// The admin "Ask for review" button (17 Dec 2026): asks a contractor for a
+// Google review of (kalm), in the owner's wording. Never offer anything in
+// return for a review: Google removes incentivised reviews.
+export const GOOGLE_REVIEW_URL = 'https://g.page/r/CekAR8QmQTyREAI/review';
+
+export function googleReviewWhatsappText(): string {
+  return [
+    `Hi! We really appreciate you being one of the first contractors on (kalm). If you have a minute, we'd truly appreciate a Google review: ${GOOGLE_REVIEW_URL}`,
+    'Thank you! 🙏\nTeam (kalm)',
+  ].join('\n\n');
+}

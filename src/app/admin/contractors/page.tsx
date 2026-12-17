@@ -20,7 +20,7 @@ import Link from 'next/link';
 import AdminTabs from '@/components/AdminTabs';
 import { isPlaceholderLicense } from '@/lib/license';
 import { formatLocation } from '@/lib/location';
-import { loginLinkWhatsappText, whatsappLink, whatsappMessageLink } from '@/lib/whatsapp';
+import { googleReviewWhatsappText, loginLinkWhatsappText, whatsappLink, whatsappMessageLink } from '@/lib/whatsapp';
 
 type ContractorRow = {
   id: string;
@@ -695,6 +695,7 @@ export default function AdminContractorsPage() {
                   const waitStart = waitingSince(c);
                   const waitDays = waitStart === null ? null : Math.max(0, Math.floor((now - waitStart) / DAY_MS));
                   const waLink = whatsappLink(c.phone);
+                  const reviewLink = whatsappMessageLink(c.phone, googleReviewWhatsappText());
                   const placeholderLicense = isPlaceholderLicense(c.licenseNumber);
                   const missingLocation = !c.city.trim() || !c.area.trim();
                   // Every reason VERIFIED is blocked for this row, joined
@@ -760,6 +761,17 @@ export default function AdminContractorsPage() {
                           </>
                         )}
                       </div>
+                      {reviewLink && (
+                        <a
+                          href={reviewLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title="Open WhatsApp with the Google review request typed in. Press send there."
+                          className="block mt-1 font-medium text-sage underline underline-offset-2"
+                        >
+                          Ask for review
+                        </a>
+                      )}
                       <button
                         onClick={() => openNote(c)}
                         aria-expanded={noteOpenId === c.id}
