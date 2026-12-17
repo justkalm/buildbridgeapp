@@ -244,6 +244,83 @@ export const GUIDES: Guide[] = [
     ],
     relatedTrades: ['Site & Groundworks', 'Civil & RCC'],
   },
+  {
+    slug: 'hvac-and-ventilation-in-mumbai-buildings',
+    title: 'HVAC and ventilation in Mumbai buildings: what to ask',
+    description:
+      'Planning HVAC or ventilation for a Mumbai building? What the work covers, when to bring the contractor in, and the questions to ask before you sign.',
+    published: '2026-12-17',
+    updated: '2026-12-17',
+    intro:
+      'In a Mumbai building, HVAC is more than air-conditioning. The same contractor often handles basement ventilation, smoke extraction, kitchen and toilet exhaust, and fresh air. Some of these are safety systems that the fire approvals depend on. Here is what to plan for, and what to ask.',
+    sections: [
+      {
+        heading: 'What the work covers',
+        list: [
+          'Air-conditioning: split units, VRF / VRV systems, or central chilled water with AHUs and FCUs.',
+          'Basement and car-park ventilation, to clear exhaust fumes.',
+          'Smoke extraction, and in taller buildings often staircase and lift lobby pressurisation.',
+          'Kitchen exhaust for restaurants, canteens and clubhouses.',
+          'Toilet exhaust and fresh air for rooms with no openable windows.',
+        ],
+        trades: ['HVAC & Ventilation'],
+      },
+      {
+        heading: 'Bring them in at the design stage',
+        paras: [
+          'Ducts, shafts, sleeves through slabs, and space for outdoor units, cooling towers and plant rooms all need to be in the drawings before the structure goes up. Cutting into finished slabs and beams later is slow, costly and can weaken the structure.',
+          'HVAC also has to be coordinated with other trades. Smoke extraction and pressurisation work with the fire alarm, and the electrical design needs the full AC and fan load. Ask your fire consultant which systems your building needs, as this depends on its height and use.',
+        ],
+        trades: ['HVAC & Ventilation', 'Fire & Life Safety', 'Electrical'],
+      },
+      {
+        heading: 'Choosing a system',
+        paras: ['There is no single right answer. As a rough guide:'],
+        list: [
+          'Split units are simple and suit a few rooms.',
+          'VRF / VRV runs many indoor units from shared outdoor units. It often suits offices and larger homes, and saves facade space.',
+          'Central chilled water, with chillers, cooling towers and AHUs, is usually used in large commercial buildings, malls and hospitals.',
+        ],
+      },
+      {
+        heading: '',
+        paras: [
+          'A good contractor bases the choice on a heat load calculation for your building, not a rough tonnage per square foot, and can explain the running and maintenance costs of each option.',
+        ],
+      },
+      {
+        heading: 'Plan for Mumbai weather',
+        list: [
+          'Humidity: the system has to take moisture out of the air, not only heat, especially when it brings in fresh air.',
+          'Condensate: AC units produce a lot of water in humid months. Plan where every drain goes, so it does not stain the facade or leak into ceilings.',
+          'Salt air: near the sea, outdoor units can corrode faster. Ask about coil protection and where the units will sit.',
+          'Monsoon: outdoor units, louvres and duct openings need to keep rain out.',
+        ],
+      },
+      {
+        heading: 'Questions to ask any HVAC contractor',
+        list: [
+          'Can we see the heat load calculation behind your sizing?',
+          'Are you an authorised installer for this brand, and how does that affect the warranty?',
+          'Who designs the basement ventilation and smoke extraction, and how will it be tested with the fire system?',
+          'How will condensate be drained, floor by floor?',
+          'What testing, balancing and commissioning will you do, and will we get the reports?',
+          'What does the first-year service cover, and what would an AMC after that include?',
+        ],
+      },
+      {
+        heading: 'At handover',
+        paras: ['Before the final payment, ask for:'],
+        list: [
+          'Testing and balancing reports, showing each room gets the air it was designed for.',
+          'As-built drawings of ducts, piping and drains.',
+          'Operation and maintenance manuals.',
+          'Equipment warranties registered in the owner\'s or society\'s name.',
+        ],
+      },
+    ],
+    relatedTrades: ['HVAC & Ventilation'],
+  },
 ];
 
 const BY_SLUG = new Map(GUIDES.map((g) => [g.slug, g]));

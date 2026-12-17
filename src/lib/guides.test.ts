@@ -32,5 +32,6 @@ describe('guides', () => {
   });
   it('finds guides for a trade', () => {
     expect(guidesForTrade('Waterproofing & Roofing').map((g) => g.slug)).toContain('waterproofing-in-mumbai-when-to-book');
+    expect(guidesForTrade('HVAC & Ventilation').map((g) => g.slug)).toContain('hvac-and-ventilation-in-mumbai-buildings');
   });
 });
