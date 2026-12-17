@@ -181,6 +181,9 @@ export default function AdminContractorsPage() {
   const [noteOpenId, setNoteOpenId] = useState<string | null>(null);
   const [noteDraft, setNoteDraft] = useState('');
   const [savingNote, setSavingNote] = useState(false);
+  const [areaEditId, setAreaEditId] = useState<string | null>(null);
+  const [areaDraft, setAreaDraft] = useState('');
+  const [savingArea, setSavingArea] = useState(false);
   const [invitingId, setInvitingId] = useState<string | null>(null);
   // The answer to the last "Send login link", shown under that row.
   const [inviteNotice, setInviteNotice] = useState<{ id: string; message: string } | null>(null);
@@ -272,6 +275,31 @@ export default function AdminContractorsPage() {
       alert('Failed to save the note. Please try again.');
     } finally {
       setSavingNote(false);
+    }
+  }
+
+  // Correct a misspelt or vague area (17 Dec 2026). The status is kept.
+  async function saveArea(contractor: ContractorRow) {
+    setSavingArea(true);
+    try {
+      const res = await fetch(`/api/admin/contractors/${contractor.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ area: areaDraft }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        alert(data?.error ?? 'Failed to save the area');
+        return;
+      }
+      setContractors((prev) =>
+        prev ? prev.map((c) => (c.id === contractor.id ? { ...c, area: data.contractor.area } : c)) : prev
+      );
+      setAreaEditId(null);
+    } catch {
+      alert('Failed to save the area. Please try again.');
+    } finally {
+      setSavingArea(false);
     }
   }
 
@@ -741,15 +769,55 @@ export default function AdminContractorsPage() {
                       </button>
                     </td>
                     <td className="px-4 py-4 text-stone">
-                      {missingLocation ? (
-                        <span
-                          className="text-xs text-danger font-medium"
-                          title="City or area is blank. The contractor adds it in their profile."
+                      {areaEditId === c.id ? (
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            saveArea(c);
+                          }}
+                          className="flex flex-col gap-1.5 min-w-[10rem]"
                         >
-                          No location
-                        </span>
+                          <label htmlFor={`area-${c.id}`} className="text-xs">Area</label>
+                          <input
+                            id={`area-${c.id}`}
+                            value={areaDraft}
+                            maxLength={100}
+                            required
+                            autoFocus
+                            onChange={(e) => setAreaDraft(e.target.value)}
+                            className="border border-line rounded px-2 py-1 text-sm text-ink"
+                          />
+                          <span className="flex gap-3 text-xs">
+                            <button type="submit" disabled={savingArea} className="underline underline-offset-2 hover:text-ink">
+                              {savingArea ? 'Saving…' : 'Save'}
+                            </button>
+                            <button type="button" onClick={() => setAreaEditId(null)} className="underline underline-offset-2 hover:text-ink">
+                              Cancel
+                            </button>
+                          </span>
+                        </form>
                       ) : (
-                        formatLocation(c.area, c.city)
+                        <>
+                          {missingLocation ? (
+                            <span
+                              className="text-xs text-danger font-medium"
+                              title="City or area is blank. The contractor adds it in their profile."
+                            >
+                              No location
+                            </span>
+                          ) : (
+                            formatLocation(c.area, c.city)
+                          )}
+                          <button
+                            onClick={() => {
+                              setAreaEditId(c.id);
+                              setAreaDraft(c.area);
+                            }}
+                            className="block mt-1 text-xs underline underline-offset-2 hover:text-ink"
+                          >
+                            Edit area
+                          </button>
+                        </>
                       )}
                     </td>
                     <td className="px-4 py-4">

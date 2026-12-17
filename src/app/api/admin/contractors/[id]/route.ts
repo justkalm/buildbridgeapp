@@ -20,6 +20,7 @@ import { prisma } from '@/lib/prisma';
 import { ADMIN_SAFE_CONTRACTOR_SELECT } from '@/lib/admin-contractor-select';
 import { isPlaceholderLicense } from '@/lib/license';
 import { rejectCrossOrigin } from '@/lib/same-origin';
+import { normalizeLocation } from '@/lib/location';
 
 export async function DELETE(
   req: NextRequest,
@@ -140,8 +141,11 @@ export async function DELETE(
 // Self-signed-up contractors used to start with an empty location (signup
 // now requires one, but older rows may still be blank), and a Verified
 // badge on a listing that can't be found by location, or checked against
-// where they actually work, isn't worth much. This route doesn't edit
-// location; the contractor adds it from their own profile.
+// where they actually work, isn't worth much. The contractor adds their
+// location from their own profile. Admin can correct the AREA here (17 Dec
+// 2026: misspellings like "Mazgaon" and vague ones like "Near JJ Hospital"
+// had no fix short of asking the contractor). It never changes the status:
+// admin made the change, so it is already checked.
 //
 // verifiedAt is kept in step with the status: stamped when a contractor
 // becomes VERIFIED, cleared when they stop being VERIFIED.
@@ -186,8 +190,9 @@ export async function PATCH(
   // Private note (KALM-239): a string, or null/blank to clear it. Admin eyes
   // only; no public or contractor-facing route ever selects this column.
   const hasNote = 'adminNote' in body;
+  const hasArea = 'area' in body;
 
-  if (!hasStatus && !hasTier && !hasLicense && !confirmReverify && !hasChecks && !hasNote) {
+  if (!hasStatus && !hasTier && !hasLicense && !confirmReverify && !hasChecks && !hasNote && !hasArea) {
     return NextResponse.json({ error: 'Nothing to update' }, { status: 400 });
   }
 
@@ -201,6 +206,14 @@ export async function PATCH(
       return NextResponse.json({ error: 'Note must be 2000 characters or fewer' }, { status: 400 });
     }
     newNote = trimmed || null;
+  }
+
+  let newArea: string | undefined;
+  if (hasArea) {
+    newArea = typeof body.area === 'string' ? normalizeLocation(body.area) : '';
+    if (!newArea || newArea.length > 100) {
+      return NextResponse.json({ error: 'Area must be between 1 and 100 characters' }, { status: 400 });
+    }
   }
 
   if (hasStatus && !VALID_STATUSES.includes(body.verificationStatus)) {
@@ -341,6 +354,7 @@ export async function PATCH(
       ...(hasTier ? { tier: body.tier as ContractorTier } : {}),
       ...(licenseChanging ? { licenseNumber: newLicense } : {}),
       ...(newNote !== undefined ? { adminNote: newNote } : {}),
+      ...(newArea !== undefined ? { area: newArea } : {}),
     },
     select: ADMIN_SAFE_CONTRACTOR_SELECT,
   });

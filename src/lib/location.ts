@@ -21,7 +21,17 @@
 // Same-place spellings (Bombay is Mumbai) are folded into one, so the
 // filters, saved rows and search treat them as a single place. Only a WHOLE
 // value is matched, so "New Bombay" and "Bombay Central" are left alone.
-const SAME_PLACE: Record<string, string> = { bombay: 'Mumbai' };
+// Common misspellings seen in real listings are folded in the same way
+// (17 Dec 2026), so they get fixed whenever the area is saved again.
+const SAME_PLACE: Record<string, string> = {
+  bombay: 'Mumbai',
+  mazgaon: 'Mazagaon',
+  andehri: 'Andheri',
+  'andehri east': 'Andheri East',
+  'andehri west': 'Andheri West',
+  'mumbai andheri east': 'Andheri East',
+  'mumbai andheri west': 'Andheri West',
+};
 
 // Pure function, no imports, so both server routes and client components
 // can use it.
