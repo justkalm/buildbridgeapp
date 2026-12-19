@@ -56,6 +56,8 @@ export const TRADES: readonly TradeDef[] = [
     specialities: [
       'RCC work',
       'PCC work',
+      'Concreting',
+      'RMC (ready-mix) concreting',
       'Foundations',
       'Rebar / steel fixing',
       'Shuttering / formwork',
