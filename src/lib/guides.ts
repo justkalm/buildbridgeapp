@@ -321,6 +321,76 @@ export const GUIDES: Guide[] = [
     ],
     relatedTrades: ['HVAC & Ventilation'],
   },
+  {
+    slug: 'elv-security-and-automation-in-mumbai-buildings',
+    title: 'ELV, security and automation in Mumbai buildings',
+    description:
+      'Planning CCTV, access control, intercom, networking or BMS for a Mumbai building? What ELV covers, when to plan it, and what to ask the contractor.',
+    published: '2026-12-21',
+    updated: '2026-12-21',
+    intro:
+      'ELV (extra-low voltage) covers the low-power systems that make a building secure, connected and easier to run: CCTV, access control, intercom, networking, public address and building management. They are often left until the end of a project, which is when they are hardest to do well. Here is what to plan for, and what to ask.',
+    sections: [
+      {
+        heading: 'What ELV covers',
+        list: [
+          'Security: CCTV, access control, boom barriers and perimeter security.',
+          'Communication: video door phones and intercom, public address, and MATV / IPTV for television.',
+          'Networking: structured cabling and Wi-Fi for the common areas and, if you offer it, the flats.',
+          'Building management: a BMS that monitors pumps, lifts, DG sets and other services from one place.',
+          'Home automation in the flats, if the project offers it.',
+        ],
+        trades: ['ELV, Security & Automation'],
+      },
+      {
+        heading: 'Plan it at the design stage',
+        paras: [
+          'ELV is mostly cabling, and cabling needs a route. Conduits in slabs and walls, sleeves through slabs, a riser or shaft for the cables, and a room for the racks and recorders are all easier to build in than to add later. Adding them after plastering usually means chasing walls or running surface conduit.',
+          'Keep ELV cables apart from power cables, as running them together can cause interference. Agree the routes with the electrical contractor early.',
+        ],
+        trades: ['ELV, Security & Automation', 'Electrical'],
+      },
+      {
+        heading: 'How it connects to other systems',
+        paras: [
+          'Several ELV systems have to work with other trades. Access-controlled doors on escape routes usually need to release when the fire alarm goes off, and a BMS needs signals from pumps, lifts, DG sets and HVAC equipment. Ask your fire consultant which doors and systems must be linked to the fire alarm, and make sure each contractor knows who provides which signal.',
+        ],
+        trades: ['Fire & Life Safety', 'Lifts & Parking Systems', 'HVAC & Ventilation'],
+      },
+      {
+        heading: 'Plan for Mumbai conditions',
+        list: [
+          'Monsoon: outdoor cameras, junction boxes and cable entries need to keep rain out. Ask about the protection rating of anything mounted outside.',
+          'Salt air: near the sea, outdoor equipment and fixings can corrode faster. Ask what the contractor uses outdoors.',
+          'Power cuts: decide which systems must keep running during a cut, and plan UPS or DG backup for them.',
+          'Basements: low-lying basements can flood, so keep racks and recorders out of areas that take water.',
+        ],
+      },
+      {
+        heading: 'Questions to ask any ELV contractor',
+        list: [
+          'Can we see a single drawing showing every camera, reader, intercom point and cable route?',
+          'Which brands do you propose, and are you an authorised partner for them? How does that affect the warranty?',
+          'How long will CCTV footage be kept, and how much storage does that need?',
+          'Will the systems work on an open standard, or are we tied to one brand for future additions?',
+          'Who sets up the network, the passwords and remote access, and how will they be handed over?',
+          'What testing will you do, and what does the first-year service and any AMC after that include?',
+        ],
+      },
+      {
+        heading: 'At handover',
+        paras: ['Before the final payment, ask for:'],
+        list: [
+          'As-built drawings of cable routes, racks and every device.',
+          'A list of devices with locations, network addresses and serial numbers.',
+          'All admin usernames and passwords, changed from the factory defaults and handed to the owner or society.',
+          'Operation manuals and equipment warranties in the owner\'s or society\'s name.',
+          'Basic training for the facility manager or security staff.',
+        ],
+      },
+    ],
+    relatedTrades: ['ELV, Security & Automation'],
+  },
 ];
 
 const BY_SLUG = new Map(GUIDES.map((g) => [g.slug, g]));
