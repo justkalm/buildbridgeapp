@@ -15,9 +15,9 @@
 // for someone to legitimately need more than a couple reset attempts.
 
 import { NextRequest, NextResponse } from 'next/server';
-import crypto from 'crypto';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
+import { newLinkToken } from '@/lib/auth-tokens';
 import { sendPasswordResetEmail } from '@/lib/email';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { isReservedBuyerEmail } from '@/lib/contractor-buyer';
@@ -58,12 +58,13 @@ export async function POST(req: NextRequest) {
   // A contractor's hidden buyer account (src/lib/contractor-buyer.ts) has
   // no inbox and must never get a password: same response, nothing sent.
   if (developer && !isReservedBuyerEmail(developer.email)) {
-    const passwordResetToken = crypto.randomBytes(32).toString('hex');
+    // Only the hash is stored; the raw token goes in the link (src/lib/auth-tokens.ts).
+    const { token: passwordResetToken, hash: passwordResetTokenHash } = newLinkToken();
     const passwordResetTokenExpiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1h
 
     await prisma.developer.update({
       where: { id: developer.id },
-      data: { passwordResetToken, passwordResetTokenExpiresAt },
+      data: { passwordResetToken: passwordResetTokenHash, passwordResetTokenExpiresAt },
     });
 
     const baseUrl = process.env.NEXTAUTH_URL ?? '';

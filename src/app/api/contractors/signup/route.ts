@@ -57,6 +57,9 @@ import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 import { newPasswordSchema, refinePasswordNotEmail } from '@/lib/password-policy';
 import { normalizeLocation } from '@/lib/location';
 import { uniqueContractorSlug } from '@/lib/slugify';
+import { isDeveloperEmail } from '@/lib/account-email';
+import { isReservedBuyerEmail } from '@/lib/contractor-buyer';
+import { newLinkToken } from '@/lib/auth-tokens';
 
 const signupSchema = z.object({
   name: z.string().trim().min(1, 'Name is required').max(200),
@@ -113,6 +116,19 @@ export async function POST(req: NextRequest) {
     where: { email: normalizedEmail },
   });
 
+  // A brand-new contractor can't take an email that already belongs to a
+  // developer account (or the reserved buyer domain): one email, one kind
+  // of account, see src/lib/account-email.ts. Same generic error.
+  if (
+    !existing &&
+    (isReservedBuyerEmail(normalizedEmail) || (await isDeveloperEmail(normalizedEmail)))
+  ) {
+    return NextResponse.json(
+      { error: 'Could not create account with these details' },
+      { status: 400 }
+    );
+  }
+
   if (existing && existing.passwordHash) {
     // Already claimed — deliberately generic, see file header comment.
     return NextResponse.json(
@@ -127,27 +143,26 @@ export async function POST(req: NextRequest) {
     // the existing reset-password flow), which proves inbox ownership.
     // city/area from the form are deliberately NOT written here: the
     // admin-entered location stays as it is (see file header).
-    // If admin already emailed a longer "set your password" link
-    // (src/lib/contractor-invite.ts) that is still live, send that same
-    // link again rather than replacing it with a 1-hour one: otherwise
-    // anyone who knows the email could keep breaking the invite. It goes
-    // to the same inbox either way.
+    // If admin already sent a longer "set your password" link
+    // (src/lib/contractor-invite.ts) that is still live, the new link keeps
+    // that longer expiry rather than dropping to 1 hour, so anyone who
+    // knows the email can't shorten the invite. Since 22 Dec 2026 only a
+    // hash of each link is stored (src/lib/auth-tokens.ts), so the old link
+    // can't be re-sent: this replaces it with a fresh one, emailed to the
+    // same inbox. (An invite shared on WhatsApp stops working then; admin
+    // can send a new one.)
     const oneHourFromNow = new Date(Date.now() + 60 * 60 * 1000);
-    const keepExisting =
+    const keepLongerExpiry =
       !!existing.passwordResetToken &&
       !!existing.passwordResetTokenExpiresAt &&
       existing.passwordResetTokenExpiresAt > oneHourFromNow;
-    const passwordResetToken = keepExisting
-      ? existing.passwordResetToken!
-      : crypto.randomBytes(32).toString('hex');
-    const passwordResetTokenExpiresAt = keepExisting ? existing.passwordResetTokenExpiresAt! : oneHourFromNow; // 1h
+    const { token: passwordResetToken, hash: passwordResetTokenHash } = newLinkToken();
+    const passwordResetTokenExpiresAt = keepLongerExpiry ? existing.passwordResetTokenExpiresAt! : oneHourFromNow; // 1h
 
-    if (!keepExisting) {
-      await prisma.contractor.update({
-        where: { id: existing.id },
-        data: { passwordResetToken, passwordResetTokenExpiresAt },
-      });
-    }
+    await prisma.contractor.update({
+      where: { id: existing.id },
+      data: { passwordResetToken: passwordResetTokenHash, passwordResetTokenExpiresAt },
+    });
 
     const baseUrl = process.env.NEXTAUTH_URL ?? '';
     await sendClaimAccountEmail({
@@ -170,7 +185,8 @@ export async function POST(req: NextRequest) {
   // verification like any new listing; a base slug derived from the name,
   // disambiguated if it collides.
   const passwordHash = await bcrypt.hash(password, 12);
-  const emailVerifyToken = crypto.randomBytes(32).toString('hex');
+  // Only the hash is stored; the raw token goes in the link (src/lib/auth-tokens.ts).
+  const { token: emailVerifyToken, hash: emailVerifyTokenHash } = newLinkToken();
   const emailVerifyTokenExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24h
 
   // Shared with the admin create route (src/lib/slugify.ts): never empty,
@@ -188,7 +204,7 @@ export async function POST(req: NextRequest) {
       area,
       tradeTypes,
       licenseNumber: `PENDING-${crypto.randomBytes(6).toString('hex')}`,
-      emailVerifyToken,
+      emailVerifyToken: emailVerifyTokenHash,
       emailVerifyTokenExpiresAt,
     },
   });

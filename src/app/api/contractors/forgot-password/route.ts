@@ -6,9 +6,9 @@
 // file's header comment.
 
 import { NextRequest, NextResponse } from 'next/server';
-import crypto from 'crypto';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
+import { newLinkToken } from '@/lib/auth-tokens';
 import { sendPasswordResetEmail } from '@/lib/email';
 import { checkRateLimit } from '@/lib/rate-limit';
 
@@ -45,12 +45,13 @@ export async function POST(req: NextRequest) {
   // an admin-placeholder row with no passwordHash yet should go through
   // signup (to claim the account), not password reset.
   if (contractor?.passwordHash) {
-    const passwordResetToken = crypto.randomBytes(32).toString('hex');
+    // Only the hash is stored; the raw token goes in the link (src/lib/auth-tokens.ts).
+    const { token: passwordResetToken, hash: passwordResetTokenHash } = newLinkToken();
     const passwordResetTokenExpiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1h
 
     await prisma.contractor.update({
       where: { id: contractor.id },
-      data: { passwordResetToken, passwordResetTokenExpiresAt },
+      data: { passwordResetToken: passwordResetTokenHash, passwordResetTokenExpiresAt },
     });
 
     const baseUrl = process.env.NEXTAUTH_URL ?? '';

@@ -33,8 +33,8 @@
 // listing with no password, dies on first use or after 72 hours, and is
 // replaced by the next send.
 
-import crypto from 'crypto';
 import { prisma } from '@/lib/prisma';
+import { newLinkToken } from '@/lib/auth-tokens';
 import { SITE_URL } from '@/lib/site';
 import { sendListingReadyEmail } from '@/lib/email';
 import type { InviteResult } from '@/lib/contractor-invite-text';
@@ -61,14 +61,15 @@ export async function issueContractorInvite(
   if (!contractor) return { result: 'not-found', setPasswordUrl: null };
   if (contractor.passwordHash) return { result: 'has-login', setPasswordUrl: null };
 
-  const token = crypto.randomBytes(32).toString('hex');
+  // Only the hash is stored; the raw token goes in the link (src/lib/auth-tokens.ts).
+  const { token, hash: tokenHash } = newLinkToken();
   // Conditional on "still no password" in the same write, so a contractor
   // who finishes a claim link between the check above and here can't end
   // up with a live 72-hour token on a working login.
   const written = await prisma.contractor.updateMany({
     where: { id: contractor.id, passwordHash: null },
     data: {
-      passwordResetToken: token,
+      passwordResetToken: tokenHash,
       passwordResetTokenExpiresAt: new Date(Date.now() + INVITE_LINK_HOURS * 60 * 60 * 1000),
     },
   });

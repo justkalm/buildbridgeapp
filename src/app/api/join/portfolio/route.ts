@@ -11,6 +11,7 @@ import { head } from '@vercel/blob';
 import { prisma } from '@/lib/prisma';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 import { isSameOrigin } from '@/lib/same-origin';
+import { takeJoinDailyCap } from '@/lib/join-caps';
 import { JOIN_MAX_PORTFOLIO_BYTES, joinPortfolioSchema, storedPortfolio } from '@/lib/join-form';
 import { sendContractorApplicationEmail } from '@/lib/email';
 import { sendAdminPush } from '@/lib/push';
@@ -52,7 +53,7 @@ export async function POST(req: NextRequest) {
   if (!(await checkRateLimit(`join-form:${ip}`, { maxAttempts: 15, windowMs: HOUR }))) {
     return NextResponse.json({ error: 'Too many forms sent. Please try again later.' }, { status: 429 });
   }
-  if (!(await checkRateLimit('join-form:all', { maxAttempts: 100, windowMs: 24 * HOUR }))) {
+  if (!(await takeJoinDailyCap('forms'))) {
     return NextResponse.json(
       { error: 'We have had a lot of forms today. Please try again tomorrow or message us on WhatsApp.' },
       { status: 429 }

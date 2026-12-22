@@ -116,8 +116,10 @@ export async function POST(req: Request) {
 
   const { contractorId, note } = parsed.data;
 
-  const contractor = await prisma.contractor.findUnique({
-    where: { id: contractorId },
+  // Verified listings only (22 Dec 2026), the same rule as messages, quotes
+  // and site visits. Entries made earlier stay on the list.
+  const contractor = await prisma.contractor.findFirst({
+    where: { id: contractorId, verificationStatus: 'VERIFIED' },
     select: { id: true },
   });
   if (!contractor) {

@@ -16,6 +16,7 @@ import { isAdminAuthenticated } from '@/lib/admin-auth';
 import { prisma } from '@/lib/prisma';
 import { ADMIN_SAFE_CONTRACTOR_SELECT } from '@/lib/admin-contractor-select';
 import { isOwnBlobImageUrl } from '@/lib/validate-image-url';
+import { isContractorEmail, isDeveloperEmail } from '@/lib/account-email';
 import crypto from 'crypto';
 import { PLACEHOLDER_LICENSE_PREFIX } from '@/lib/license';
 import { normalizeLocation } from '@/lib/location';
@@ -159,6 +160,22 @@ export async function POST(req: NextRequest) {
   // Shared slug builder: never empty for non-Latin names, and de-duplicated
   // (-2, -3...) so two same-named contractors no longer crash on the unique
   // constraint.
+  // One email, one kind of account (src/lib/account-email.ts): a
+  // contractor whose email already has a developer login could never sign
+  // in to the contractor dashboard. Also catches a duplicate contractor
+  // email here, with a clear message instead of a database error.
+  if (await isContractorEmail(data.email)) {
+    return NextResponse.json({ error: `Another contractor already uses ${data.email}` }, { status: 409 });
+  }
+  if (await isDeveloperEmail(data.email)) {
+    return NextResponse.json(
+      {
+        error: `${data.email} already has a developer account on (kalm). Use a different email for this listing, or ask them which one they want to keep.`,
+      },
+      { status: 409 }
+    );
+  }
+
   const slug = await uniqueContractorSlug(data.name, prisma);
 
   const contractor = await prisma.contractor.create({

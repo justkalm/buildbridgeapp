@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   requireVerifiedDeveloper: vi.fn(),
   requireVerifiedContractor: vi.fn(),
   contractorFindUnique: vi.fn(),
+  contractorFindFirst: vi.fn(),
   developerFindUnique: vi.fn(),
   createQuoteRequest: vi.fn(),
   createSavedProject: vi.fn(),
@@ -28,7 +29,7 @@ vi.mock('@/lib/create-quote-request', () => ({ createQuoteRequest: mocks.createQ
 vi.mock('@/lib/saved-projects', () => ({ createSavedProject: mocks.createSavedProject }));
 vi.mock('@/lib/prisma', () => ({
   prisma: {
-    contractor: { findUnique: mocks.contractorFindUnique },
+    contractor: { findUnique: mocks.contractorFindUnique, findFirst: mocks.contractorFindFirst },
     developer: { findUnique: mocks.developerFindUnique },
   },
 }));
@@ -77,9 +78,17 @@ function signInAs(role: 'developer' | 'contractor', id: string) {
   mocks.auth.mockResolvedValue({ user: { id, role } });
 }
 
-function contractors(rows: Record<string, unknown>) {
+function contractors(rows: Record<string, { verificationStatus?: string; [field: string]: unknown }>) {
   mocks.contractorFindUnique.mockImplementation(({ where }: { where: { id: string } }) =>
     Promise.resolve(rows[where.id] ?? null)
+  );
+  // findFirst honours a verificationStatus filter, like the database would.
+  mocks.contractorFindFirst.mockImplementation(
+    ({ where }: { where: { id: string; verificationStatus?: string } }) => {
+      const row = rows[where.id];
+      const matches = row && (!where.verificationStatus || row.verificationStatus === where.verificationStatus);
+      return Promise.resolve(matches ? row : null);
+    }
   );
 }
 
@@ -169,6 +178,15 @@ describe('a developer sending a quote request (unchanged)', () => {
     expect(args.fromContractor).toBeUndefined();
     expect(mocks.getOrCreateBuyerDeveloper).not.toHaveBeenCalled();
     expect((await res.json()).projectSaved).toBe(true);
+  });
+
+  it('refuses a contractor that is not verified (22 Dec 2026)', async () => {
+    signInAs('developer', 'd1');
+    contractors({ [TARGET.id]: { ...TARGET, verificationStatus: 'REJECTED' } });
+    mocks.developerFindUnique.mockResolvedValue({ id: 'd1', name: 'Asha Developers', email: 'asha@example.com' });
+    const res = await POST(request(body(TARGET.id)));
+    expect(res.status).toBe(404);
+    expect(mocks.createQuoteRequest).not.toHaveBeenCalled();
   });
 
   it('still refuses someone who is not signed in', async () => {

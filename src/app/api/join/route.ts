@@ -6,9 +6,9 @@
 // anything public: a person checks every one and adds the listing by hand.
 //
 // No sign-in, so the limits protect it: 15 sends an hour per IP (a whole
-// meeting room on one Wi-Fi shares an IP, so not lower), and 100 a day
-// across the whole site (a spread-out flood can fill admin's list but not
-// without end). Both are counted only after the fields pass, so a typo
+// meeting room on one Wi-Fi shares an IP, so not lower), and a whole-site
+// daily cap (a spread-out flood can fill admin's list but not without end;
+// the number and the admin alert live in src/lib/join-caps.ts). Both are counted only after the fields pass, so a typo
 // doesn't use up a try. Rules for every field live in src/lib/join-form.ts.
 // The admin email is best effort: a failed email is logged (Failed emails
 // tab) and the form still counts as sent, because the row is already saved.
@@ -17,6 +17,7 @@ import { after, NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 import { isSameOrigin } from '@/lib/same-origin';
+import { takeJoinDailyCap } from '@/lib/join-caps';
 import { joinFormSchema } from '@/lib/join-form';
 import { sendContractorApplicationEmail } from '@/lib/email';
 import { sendAdminPush } from '@/lib/push';
@@ -45,7 +46,7 @@ export async function POST(req: NextRequest) {
   if (!(await checkRateLimit(`join-form:${ip}`, { maxAttempts: 15, windowMs: HOUR }))) {
     return NextResponse.json({ error: 'Too many forms sent. Please try again later.' }, { status: 429 });
   }
-  if (!(await checkRateLimit('join-form:all', { maxAttempts: 100, windowMs: 24 * HOUR }))) {
+  if (!(await takeJoinDailyCap('forms'))) {
     return NextResponse.json(
       { error: 'We have had a lot of forms today. Please try again tomorrow or message us on WhatsApp.' },
       { status: 429 }

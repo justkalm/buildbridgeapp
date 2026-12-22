@@ -81,15 +81,12 @@ class LoginRateLimited extends CredentialsSignin {
 // pulled out so authorize() can wrap it with the reserve/refund logic.
 // Returns the user on success, null on any failure (unknown email, wrong
 // password, unclaimed contractor) — deliberately indistinguishable.
-async function verifyCredentials(normalizedEmail: string, password: string) {
+export async function verifyCredentials(normalizedEmail: string, password: string) {
   const developer = await prisma.developer.findUnique({
     where: { email: normalizedEmail },
   });
 
-  if (developer) {
-    const passwordValid = await bcrypt.compare(password, developer.passwordHash);
-    if (!passwordValid) return null;
-
+  if (developer && (await bcrypt.compare(password, developer.passwordHash))) {
     return {
       id: developer.id,
       name: developer.name,
@@ -99,7 +96,11 @@ async function verifyCredentials(normalizedEmail: string, password: string) {
     };
   }
 
-  // Not a developer — try contractor. A contractor with no
+  // Not a developer, or the developer password didn't match — try
+  // contractor. Falling through matters (22 Dec 2026): the two tables are
+  // separate, so one email can sit in both (signup now refuses that, but
+  // older rows may exist). Stopping at a developer row with the wrong
+  // password used to lock the contractor with that email out for good. A contractor with no
   // passwordHash yet (admin-entered placeholder that hasn't signed
   // up) can never authenticate here, by design.
   const contractor = await prisma.contractor.findUnique({

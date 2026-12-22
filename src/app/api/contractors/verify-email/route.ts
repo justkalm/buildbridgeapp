@@ -6,6 +6,7 @@
 import { syncContractorToOps } from '@/lib/ops-sync';
 import { after, NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { hashToken } from '@/lib/auth-tokens';
 import { sendNewSignupAdminEmail } from '@/lib/email';
 import { sendAdminPush } from '@/lib/push';
 import { isDemoLicense } from '@/lib/license';
@@ -25,7 +26,7 @@ export async function POST(req: NextRequest) {
   }
 
   const contractor = await prisma.contractor.findUnique({
-    where: { emailVerifyToken: token },
+    where: { emailVerifyToken: hashToken(token) },
   });
 
   if (
@@ -42,7 +43,7 @@ export async function POST(req: NextRequest) {
   // Only the request that actually uses up the token goes on, so two
   // clicks at the same moment can't send the team two alerts.
   const used = await prisma.contractor.updateMany({
-    where: { id: contractor.id, emailVerifyToken: token },
+    where: { id: contractor.id, emailVerifyToken: hashToken(token) },
     data: {
       emailVerified: true,
       emailVerifyToken: null,

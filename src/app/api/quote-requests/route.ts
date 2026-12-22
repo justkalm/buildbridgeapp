@@ -133,8 +133,11 @@ export async function POST(req: NextRequest) {
   const { contractorId, projectType, location, budgetAmount, builtUpAreaSqft, details, contactPhone, saveAsProject } = parsed.data;
   const budgetRangeLabel = formatBudgetLabel(budgetAmount);
 
-  const contractor = await prisma.contractor.findUnique({
-    where: { id: contractorId },
+  // Verified listings only, like messages and site visits (22 Dec 2026):
+  // a pending or rejected contractor has no public profile, so a request
+  // to one can only come from an old open tab or a hand-made call.
+  const contractor = await prisma.contractor.findFirst({
+    where: { id: contractorId, verificationStatus: 'VERIFIED' },
     select: { id: true, name: true, email: true, passwordHash: true },
   });
 

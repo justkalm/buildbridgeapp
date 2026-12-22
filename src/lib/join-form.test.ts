@@ -10,8 +10,8 @@ import {
   storedPortfolio,
 } from './join-form';
 
-const BLOB = 'https://abc123.public.blob.vercel-storage.com/join/photo-x.jpg';
-const BLOB2 = 'https://abc123.public.blob.vercel-storage.com/join/photo-y.jpg';
+const BLOB = 'https://jwm7u9yeyuj9ryor.public.blob.vercel-storage.com/join/photo-x.jpg';
+const BLOB2 = 'https://jwm7u9yeyuj9ryor.public.blob.vercel-storage.com/join/photo-y.jpg';
 const DETAILS = { area: 'Thane', builtUpAreaSqft: 45000, siteVisitPossible: true };
 
 const valid = {
@@ -75,7 +75,7 @@ describe('joinFormSchema', () => {
     expect(joinFormSchema.safeParse({ ...valid, phone: '+91-98200-12345' }).success).toBe(true);
   });
   it('only takes photos from the join upload folder', () => {
-    const other = 'https://abc123.public.blob.vercel-storage.com/some-listing-photo.jpg';
+    const other = 'https://jwm7u9yeyuj9ryor.public.blob.vercel-storage.com/some-listing-photo.jpg';
     expect(joinFormSchema.safeParse({ ...valid, logoUrl: other }).success).toBe(false);
   });
   it('caps the number of projects', () => {
@@ -111,7 +111,7 @@ describe('readJoinProjects', () => {
 });
 
 const PDF_PATH = 'join/portfolio-0f8fad5b-d9cb-469f-a165-70867728950e.pdf';
-const PDF = `https://abc123.public.blob.vercel-storage.com/${PDF_PATH}`;
+const PDF = `https://jwm7u9yeyuj9ryor.public.blob.vercel-storage.com/${PDF_PATH}`;
 
 describe('joinPortfolioSchema', () => {
   const short = {

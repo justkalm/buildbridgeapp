@@ -8,12 +8,13 @@
 //   - per IP: 150 uploads an hour. Set high on purpose: at an onboarding
 //     meeting everyone on the venue Wi-Fi (or one mobile network's shared
 //     address) counts as one IP, and one contractor can send dozens.
-//   - whole site: 600 uploads a day across everyone. Uploads cost real Blob
+//   - whole site: a daily cap across everyone (src/lib/join-caps.ts, with
+//     an admin alert when it is hit). Uploads cost real Blob
 //     storage, and a spread-out attack (many IPs) would slip under the
 //     per-IP limit, so this caps the worst case. Counted only for a file
 //     that passed every check, just before it is stored, so junk requests
 //     can't use the day's allowance up. If a busy onboarding day ever hits
-//     it, raise the number here.
+//     it, raise the number there.
 //
 // The returned URL only becomes part of an application when /api/join
 // accepts it (which checks it is on our own Blob store). A photo uploaded
@@ -25,6 +26,7 @@ import { put } from '@vercel/blob';
 import { verifyImageFileType } from '@/lib/verify-image';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 import { isSameOrigin } from '@/lib/same-origin';
+import { takeJoinDailyCap } from '@/lib/join-caps';
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
@@ -68,7 +70,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  if (!(await checkRateLimit('join-upload:all', { maxAttempts: 600, windowMs: 24 * HOUR }))) {
+  if (!(await takeJoinDailyCap('photos'))) {
     return NextResponse.json(
       { error: 'Uploads are paused for today. Please send your photos to us on WhatsApp instead.' },
       { status: 429 }

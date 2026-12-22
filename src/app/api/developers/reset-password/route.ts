@@ -11,6 +11,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
+import { hashToken } from '@/lib/auth-tokens';
 import { newPasswordSchema, passwordMatchesEmail, EMAIL_PASSWORD_MESSAGE } from '@/lib/password-policy';
 
 const schema = z.object({
@@ -37,7 +38,7 @@ export async function POST(req: NextRequest) {
   const { token, password } = parsed.data;
 
   const developer = await prisma.developer.findUnique({
-    where: { passwordResetToken: token },
+    where: { passwordResetToken: hashToken(token) },
   });
 
   if (

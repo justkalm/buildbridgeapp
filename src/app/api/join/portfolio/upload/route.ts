@@ -7,7 +7,8 @@
 // Nobody is signed in, so the permission is kept narrow: one exact file name
 // (random, and it can't be overwritten), PDF only, 30MB at most, gone after
 // 15 minutes. And there are few of them, since each one can cost 30MB of
-// storage: 10 an hour per IP, 30 a day across the whole site.
+// storage: 10 an hour per IP, plus a whole-site
+// daily cap (src/lib/join-caps.ts, with an admin alert when it is hit).
 //
 // Uses Blob's signed URLs, not handleUpload(): that one needs a
 // BLOB_READ_WRITE_TOKEN, which the live site doesn't have (Vercel signs it in
@@ -18,6 +19,7 @@ import { issueSignedToken } from '@vercel/blob';
 import { handleUploadPresigned, type HandleUploadPresignedBody } from '@vercel/blob/client';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 import { isSameOrigin } from '@/lib/same-origin';
+import { takeJoinDailyCap } from '@/lib/join-caps';
 import { isPortfolioPath, JOIN_MAX_PORTFOLIO_BYTES } from '@/lib/join-form';
 
 const HOUR = 60 * 60 * 1000;
@@ -41,7 +43,7 @@ export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
   if (
     !(await checkRateLimit(`join-portfolio-upload:${ip}`, { maxAttempts: 10, windowMs: HOUR })) ||
-    !(await checkRateLimit('join-portfolio-upload:all', { maxAttempts: 30, windowMs: 24 * HOUR }))
+    !(await takeJoinDailyCap('pdfs'))
   ) {
     return NextResponse.json({ error: 'Too many uploads. Please try again later.' }, { status: 429 });
   }

@@ -11,9 +11,9 @@
 // A new token replaces the old one, so only the most recent link works.
 
 import { NextResponse } from 'next/server';
-import crypto from 'crypto';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { newLinkToken } from '@/lib/auth-tokens';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { sendVerificationEmail } from '@/lib/email';
 
@@ -41,11 +41,12 @@ export async function POST() {
     return NextResponse.json({ ok: true, alreadyVerified: true });
   }
 
-  const emailVerifyToken = crypto.randomBytes(32).toString('hex');
+  // Only the hash is stored; the raw token goes in the link (src/lib/auth-tokens.ts).
+  const { token: emailVerifyToken, hash: emailVerifyTokenHash } = newLinkToken();
   await prisma.developer.update({
     where: { id: developer.id },
     data: {
-      emailVerifyToken,
+      emailVerifyToken: emailVerifyTokenHash,
       emailVerifyTokenExpiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24h, same as signup
     },
   });

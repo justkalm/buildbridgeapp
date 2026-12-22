@@ -17,11 +17,12 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
-import crypto from 'crypto';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { sendVerificationEmail } from '@/lib/email';
 import { isReservedBuyerEmail } from '@/lib/contractor-buyer';
+import { isContractorEmail } from '@/lib/account-email';
+import { newLinkToken } from '@/lib/auth-tokens';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 import { newPasswordSchema, refinePasswordNotEmail } from '@/lib/password-policy';
 
@@ -67,7 +68,8 @@ export async function POST(req: NextRequest) {
 
   // The reserved made-up addresses behind contractors' hidden buyer
   // accounts (src/lib/contractor-buyer.ts) can never be signed up with.
-  if (existing || isReservedBuyerEmail(normalizedEmail)) {
+  // Nor can a contractor's email: see src/lib/account-email.ts.
+  if (existing || isReservedBuyerEmail(normalizedEmail) || (await isContractorEmail(normalizedEmail))) {
     // Deliberately generic — see file header comment.
     return NextResponse.json(
       { error: 'Could not create account with these details' },
@@ -76,7 +78,8 @@ export async function POST(req: NextRequest) {
   }
 
   const passwordHash = await bcrypt.hash(password, 12);
-  const emailVerifyToken = crypto.randomBytes(32).toString('hex');
+  // Only the hash is stored; the raw token goes in the link (src/lib/auth-tokens.ts).
+  const { token: emailVerifyToken, hash: emailVerifyTokenHash } = newLinkToken();
   const emailVerifyTokenExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24h
 
   const developer = await prisma.developer.create({
@@ -85,7 +88,7 @@ export async function POST(req: NextRequest) {
       email: normalizedEmail,
       passwordHash,
       phone,
-      emailVerifyToken,
+      emailVerifyToken: emailVerifyTokenHash,
       emailVerifyTokenExpiresAt,
     },
   });
