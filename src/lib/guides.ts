@@ -391,6 +391,109 @@ export const GUIDES: Guide[] = [
     ],
     relatedTrades: ['ELV, Security & Automation'],
   },
+  {
+    slug: 'facade-contractors-in-mumbai-repair-before-monsoon',
+    title: 'Facade contractors in Mumbai: repairs before the monsoon',
+    description:
+      'Planning facade repair, cladding or glazing on a Mumbai building? What to check before the monsoon, which contractor does what, and what to ask them.',
+    published: '2026-12-29',
+    updated: '2026-12-29',
+    intro:
+      'A facade keeps rain out, and in Mumbai it also faces heat, humidity and, near the sea, salt air. Small faults such as a cracked sealant joint or loose plaster are easier to deal with in the dry months than in July. Here is what to look for, who does the work, and what to ask before you hire.',
+    sections: [
+      {
+        heading: 'Start in the dry months',
+        paras: [
+          'The monsoon usually runs from June to September. External repairs need dry surfaces and safe access, so plan to have the outside work finished before the rain starts.',
+          'The repair itself is only part of the time. Inspection, quotes, society approvals, scaffolding and material orders all come first, so a society that starts looking in winter has more room than one that starts in April.',
+        ],
+      },
+      {
+        heading: 'What to look for',
+        list: [
+          'Cracks in external plaster, and plaster that sounds hollow when tapped.',
+          'Exposed or rusting steel, or concrete breaking away around it.',
+          'Damp patches inside flats, especially around windows and on outside walls.',
+          'Sealant that has cracked, hardened or pulled away from the glass, frame or stone.',
+          'Cladding panels or stones that are loose, stained at the fixings or out of line.',
+          'Blocked drainage holes in window and curtain wall frames.',
+        ],
+      },
+      {
+        heading: '',
+        paras: [
+          'If anything looks loose, keep people away from the area below and get it looked at straight away, whatever the season. Exposed steel or breaking concrete can be a structural matter, so ask a structural engineer to see it before anyone plasters over it.',
+        ],
+        trades: ['Consultancy Services'],
+      },
+      {
+        heading: 'Which contractor does what',
+        paras: ['"Facade work" covers several trades, and one contractor may not do them all:'],
+        list: [
+          'Curtain walls, structural glazing, ACP, stone cladding and louvres: a facade and glazing contractor.',
+          'External plaster and structural repair: a civil contractor.',
+          'Leaks through outside walls: a waterproofing contractor, once the cause is known.',
+          'External painting: a painting contractor, after the repairs are done and dry.',
+          'Leaks at window frames: a window contractor, or whoever installed them if they are still under warranty.',
+        ],
+        trades: [
+          'Facade & Glazing',
+          'Civil & RCC',
+          'Waterproofing & Roofing',
+          'Painting & Coatings',
+          'Doors & Windows',
+        ],
+      },
+      {
+        heading: 'Find the cause before the cure',
+        paras: [
+          'Water often enters in one place and shows up in another. Fresh paint or a new line of sealant can hide a leak for a while without fixing it. Ask the contractor to show you where the water is getting in and how they know, for example from a close inspection or a controlled water spray test.',
+        ],
+      },
+      {
+        heading: 'If you are building a new facade',
+        list: [
+          'Bring the facade contractor or consultant in while the structure is still being designed, as brackets and inserts may need to be fixed to the slabs.',
+          'Ask who is responsible for the wind load calculations and the shop drawings, and who checks them.',
+          'Ask for a mock-up, and agree what water and air tests it has to pass before full production starts.',
+          'Discuss fire early. Ask your fire consultant about the cladding material and how the gap between the slab edge and the facade will be sealed.',
+          'Plan how the facade will be cleaned and how broken glass will be replaced, before the design is final.',
+        ],
+        trades: ['Facade & Glazing', 'Fire & Life Safety'],
+      },
+      {
+        heading: 'Questions to ask any facade contractor',
+        list: [
+          'Can we visit a building you finished a few monsoons ago, and speak with the owner or society?',
+          'Do you fabricate and install with your own team, or subcontract either part?',
+          'Which glass, panels, sealant and fixings do you propose, and can we see the technical data sheets?',
+          'What will you use for brackets and fixings to resist corrosion, especially near the sea?',
+          'How will your team reach the work: scaffolding, a gondola or rope access? Who checks it is safe?',
+          'How will you protect residents, cars and passers-by below?',
+          'What insurance do you carry for work at height?',
+        ],
+      },
+      {
+        heading: 'Approvals',
+        paras: [
+          'Some external repairs, scaffolding over a public footpath or changes to how a building looks may need permission. The rules depend on the building and the work, and heritage buildings may have extra ones. Check with your architect or structural consultant before work starts.',
+        ],
+      },
+      {
+        heading: 'At handover',
+        paras: ['Before the final payment, ask for:'],
+        list: [
+          'Photos of the repairs at each stage, including what was under the finished surface.',
+          'Results of any water tests, with leaks fixed and tested again.',
+          'As-built drawings, and the make and type of glass, panels and sealant used.',
+          'A few spare panels, tiles or stones from the same batch, where that is practical.',
+          'Written warranties that say what is covered, for how long, and what would void them.',
+          'A cleaning and inspection plan for the years ahead.',
+        ],
+      },
+    ],
+    relatedTrades: ['Facade & Glazing'],
+  },
 ];
 
 const BY_SLUG = new Map(GUIDES.map((g) => [g.slug, g]));
